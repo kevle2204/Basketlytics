@@ -241,7 +241,15 @@ def main():
     w(f'<p class="small">Job <code>{after[dom]["runs"][-1]["job_id"]}</code></p>')
     w(plan_table(after[dom]))
     w(f'<p>{N["plan_words"]}</p>')
-    w(N.get('plan_screens', ''))
+    shots = [(f, cap) for f, cap in (('img/q3_before.png', f'Q3 before, job {before[dom]["runs"][-1]["job_id"]}'),
+                                     ('img/q3_after.png', f'Q3 after, job {after[dom]["runs"][-1]["job_id"]}'))
+             if (ROOT / 'report' / f).exists()]
+    if shots:
+        w('<p><b>Execution graph screenshots (BigQuery console).</b></p>')
+        for f, cap in shots:
+            w(f'<p class="small">{e(cap)}</p><img src="{f}">')
+    else:
+        w(N.get('plan_screens', ''))
 
     # ---------------------------------------------------------------- Part D
     w('<h2>Part D. What the numbers say</h2>')
