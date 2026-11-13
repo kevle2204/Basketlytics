@@ -13,3 +13,7 @@ __pycache__/
 kaggle.json
 *.pem
 *.key
+
+# local copies of the Kaggle sources (large)
+data/
+results/raw/
