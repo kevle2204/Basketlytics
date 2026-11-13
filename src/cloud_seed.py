@@ -43,4 +43,5 @@ def main():
 
 
 if __name__ == '__main__':
+    # NOTE(Khanh): good code
     main()

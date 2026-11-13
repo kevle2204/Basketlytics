@@ -3,6 +3,7 @@ import json
 import sys
 from pathlib import Path
 
+# NOTE(Khanh): looks good to me
 data = json.loads((Path(__file__).resolve().parent.parent / 'results' / f'{sys.argv[1]}.json').read_text())
 for sid, s in data.items():
     if len(sys.argv) > 2 and sid not in sys.argv[2:]:

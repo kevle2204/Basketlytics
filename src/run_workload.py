@@ -146,4 +146,5 @@ def main():
 
 
 if __name__ == '__main__':
+    # NOTE(Khanh): Very nice
     main()

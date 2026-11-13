@@ -278,4 +278,5 @@ img{max-width:100%;border:1px solid #ccc}'''
 
 
 if __name__ == '__main__':
+    # NOTE(Khanh): excellent
     main()
