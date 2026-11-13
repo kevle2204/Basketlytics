@@ -1,0 +1,3976 @@
+{
+ "Q1": {
+  "title": "Correlation between height (combine, without shoes) and scoring / rebounding.",
+  "sql": "-- Players are joined across the two sources through player_map; team-specific rows only,\n-- weighted by games, so a traded player's combined total is not counted twice.\nSELECT\n  COUNT(*) AS players,\n  ROUND(CORR(h.height_in, s.career_ppg), 3) AS corr_height_ppg,\n  ROUND(CORR(h.height_in, s.career_orb), 3) AS corr_height_orb,\n  ROUND(CORR(h.height_in, s.career_drb), 3) AS corr_height_drb\nFROM (\n  SELECT player_id, AVG(height_wo_shoes) AS height_in\n  FROM cmpe138_project.draft_combine_stats\n  WHERE height_wo_shoes IS NOT NULL\n  GROUP BY player_id\n) AS h\nJOIN cmpe138_project.player_map AS m ON m.nba_player_id = h.player_id\nJOIN (\n  SELECT player_id,\n         SUM(pts_per_game * g) / SUM(g) AS career_ppg,\n         SUM(orb_per_game * g) / SUM(g) AS career_orb,\n         SUM(drb_per_game * g) / SUM(g) AS career_drb\n  FROM cmpe138_project.player_season_stats\n  WHERE is_combined_total = FALSE AND g > 0\n  GROUP BY player_id\n) AS s ON s.player_id = m.stats_player_id",
+  "max_bytes_billed": 1000000000,
+  "estimate_bytes": 1446166,
+  "runs": [
+   {
+    "job_id": "ba59b336-1e8b-496e-856f-099a51e3a890",
+    "bytes_processed": 1446166,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 180,
+    "slot_ms": 44,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "0c859fc7-2da6-498b-9488-a2023788cb5d",
+    "bytes_processed": 1446166,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 191,
+    "slot_ms": 26,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "45a64c45-be0b-46f9-b43e-e525061967a2",
+    "bytes_processed": 1446166,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 255,
+    "slot_ms": 61,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT",
+    "plan": [
+     {
+      "name": "S00: Output",
+      "records_read": 38175,
+      "records_written": 1,
+      "shuffle_output_bytes": 0,
+      "parallel_inputs": 3,
+      "slot_ms": 61,
+      "wait_ms_avg": 0,
+      "compute_ms_avg": 8,
+      "read_ms_avg": 9,
+      "write_ms_avg": 0,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$10:player_id, $11:height_wo_shoes",
+         "FROM cmpe138_project.draft_combine_stats",
+         "WHERE not(is_null($11))"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$1:nba_player_id, $2:stats_player_id",
+         "FROM cmpe138_project.player_map"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$20:player_id, $21:g, $22:orb_per_game, $23:drb_per_game, $24:pts_per_game, $25:is_combined_total",
+         "FROM cmpe138_project.player_season_stats",
+         "WHERE and(equal($25, 0), greater($21, 0))"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$30 := round($41, 3)",
+         "$31 := round($42, 3)",
+         "$32 := round($43, 3)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "$40 := SUM_OF_COUNTS($50)",
+         "$41 := ROOT_CORR($51)",
+         "$42 := ROOT_CORR($52)",
+         "$43 := ROOT_CORR($53)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "$50 := COUNT_STAR()",
+         "$51 := SHARD_CORR_STATS($170, $171)",
+         "$52 := SHARD_CORR_STATS($170, $172)",
+         "$53 := SHARD_CORR_STATS($170, $173)"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$170 := $140, $171 := $60, $172 := $61, $173 := $62",
+         "INNER HASH JOIN ALL  WITH ALL  ON $141 = $160"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$140 := $70, $141 := $2",
+         "INNER HASH JOIN ALL  WITH ALL  ON $130 = $1"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $130 := $120",
+         "$70 := ROOT_AVG($90)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $120 := $10",
+         "$90 := SHARD_AVG($11)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$60 := divide($80, CAST($83 AS DOUBLE))",
+         "$61 := divide($81, CAST($83 AS DOUBLE))",
+         "$62 := divide($82, CAST($83 AS DOUBLE))"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $160 := $150",
+         "$80 := SUM($100)",
+         "$81 := SUM($101)",
+         "$82 := SUM($102)",
+         "$83 := SUM($103)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $150 := $20",
+         "$100 := SUM($110)",
+         "$101 := SUM($111)",
+         "$102 := SUM($112)",
+         "$103 := SUM($21)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$110 := multiply($24, CAST($21 AS DOUBLE))",
+         "$111 := multiply($22, CAST($21 AS DOUBLE))",
+         "$112 := multiply($23, CAST($21 AS DOUBLE))"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$30, $31, $32, $40",
+         "TO __stage00_output"
+        ]
+       }
+      ]
+     }
+    ],
+    "rows": [
+     {
+      "players": 765,
+      "corr_height_ppg": -0.065,
+      "corr_height_orb": 0.554,
+      "corr_height_drb": 0.388
+     }
+    ]
+   }
+  ],
+  "median_elapsed_ms": 191,
+  "bytes_processed": 1446166,
+  "bytes_billed": 31457280,
+  "reset": null,
+  "measured_at": "2026-11-13T04:59:04.662491+00:00"
+ },
+ "Q2": {
+  "title": "Average combine height per position (position as listed most often in NBA Stats).",
+  "sql": "SELECT\n  p.position,\n  COUNT(*) AS players,\n  ROUND(AVG(h.height_in), 2) AS avg_height_in,\n  ROUND(MIN(h.height_in), 2) AS min_height_in,\n  ROUND(MAX(h.height_in), 2) AS max_height_in\nFROM (\n  SELECT player_id, AVG(height_wo_shoes) AS height_in\n  FROM cmpe138_project.draft_combine_stats\n  WHERE height_wo_shoes IS NOT NULL\n  GROUP BY player_id\n) AS h\nJOIN cmpe138_project.player_map AS m ON m.nba_player_id = h.player_id\nJOIN (\n  SELECT player_id, APPROX_TOP_COUNT(pos, 1)[OFFSET(0)].value AS position\n  FROM cmpe138_project.player_season_stats\n  WHERE is_combined_total = FALSE\n  GROUP BY player_id\n) AS p ON p.player_id = m.stats_player_id\nGROUP BY p.position\nORDER BY avg_height_in DESC",
+  "max_bytes_billed": 1000000000,
+  "estimate_bytes": 611831,
+  "runs": [
+   {
+    "job_id": "24142461-882b-434f-ad14-34f7bf86e290",
+    "bytes_processed": 611831,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 353,
+    "slot_ms": 762,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "555e5d8f-753a-451d-a6a0-afac8711c951",
+    "bytes_processed": 611831,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 346,
+    "slot_ms": 636,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "1cd5341c-4812-497b-98d8-47c7069be511",
+    "bytes_processed": 611831,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 371,
+    "slot_ms": 711,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT",
+    "plan": [
+     {
+      "name": "S00: Input",
+      "records_read": 32142,
+      "records_written": 5156,
+      "shuffle_output_bytes": 293118,
+      "parallel_inputs": 1,
+      "slot_ms": 73,
+      "wait_ms_avg": 1,
+      "compute_ms_avg": 45,
+      "read_ms_avg": 4,
+      "write_ms_avg": 5,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$20:player_id, $21:pos, $22:is_combined_total",
+         "FROM cmpe138_project.player_season_stats",
+         "WHERE equal($22, 0)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $140 := $20",
+         "$100 := APPROX_TOP_COUNT_SHARD($21, 1)"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$140, $100",
+         "TO __stage00_output",
+         "BY HASH($140)"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S01: Input",
+      "records_read": 1202,
+      "records_written": 1131,
+      "shuffle_output_bytes": 28275,
+      "parallel_inputs": 1,
+      "slot_ms": 18,
+      "wait_ms_avg": 1,
+      "compute_ms_avg": 8,
+      "read_ms_avg": 4,
+      "write_ms_avg": 4,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$10:player_id, $11:height_wo_shoes",
+         "FROM cmpe138_project.draft_combine_stats",
+         "WHERE not(is_null($11))"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $110 := $10",
+         "$90 := SHARD_AVG($11)"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$110, $90",
+         "TO __stage01_output",
+         "BY HASH($110)"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S02: Aggregate+",
+      "records_read": 5156,
+      "records_written": 5156,
+      "shuffle_output_bytes": 106891,
+      "parallel_inputs": 1,
+      "slot_ms": 63,
+      "wait_ms_avg": 1,
+      "compute_ms_avg": 38,
+      "read_ms_avg": 0,
+      "write_ms_avg": 3,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$140, $100",
+         "FROM __stage00_output"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$60 := array_at_offset(STRUCT_FIELD_OP(0, $80), 0)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $150 := $140",
+         "$80 := APPROX_TOP_COUNT_ROOT($100, 1)"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$60, $150",
+         "TO __stage02_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S03: Input",
+      "records_read": 4831,
+      "records_written": 4831,
+      "shuffle_output_bytes": 107019,
+      "parallel_inputs": 1,
+      "slot_ms": 34,
+      "wait_ms_avg": 2,
+      "compute_ms_avg": 16,
+      "read_ms_avg": 4,
+      "write_ms_avg": 5,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$1:nba_player_id, $2:stats_player_id",
+         "FROM cmpe138_project.player_map"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$1, $2",
+         "TO __stage03_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S05: Build",
+      "records_read": 4831,
+      "records_written": 8,
+      "shuffle_output_bytes": 138264,
+      "parallel_inputs": 8,
+      "slot_ms": 234,
+      "wait_ms_avg": 17,
+      "compute_ms_avg": 15,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$1, $2",
+         "FROM __stage03_output"
+        ]
+       },
+       {
+        "kind": "BUILD_JOIN_TABLE",
+        "substeps": [
+         "$201 := { { $1 }, { $2 } }"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$201",
+         "TO __stage05_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S06: Build",
+      "records_read": 5156,
+      "records_written": 8,
+      "shuffle_output_bytes": 139111,
+      "parallel_inputs": 8,
+      "slot_ms": 203,
+      "wait_ms_avg": 13,
+      "compute_ms_avg": 14,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$60, $150",
+         "FROM __stage02_output"
+        ]
+       },
+       {
+        "kind": "BUILD_JOIN_TABLE",
+        "substeps": [
+         "$202 := { { $150 }, { $60 } }"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$202",
+         "TO __stage06_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S07: Join+",
+      "records_read": 1147,
+      "records_written": 5,
+      "shuffle_output_bytes": 254,
+      "parallel_inputs": 1,
+      "slot_ms": 32,
+      "wait_ms_avg": 2,
+      "compute_ms_avg": 23,
+      "read_ms_avg": 0,
+      "write_ms_avg": 5,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$110, $90",
+         "FROM __stage01_output"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$201",
+         "FROM __stage05_output"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$202",
+         "FROM __stage06_output"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $170 := $161",
+         "$50 := COUNT_STAR()",
+         "$51 := SHARD_AVG($160)",
+         "$52 := MIN($160)",
+         "$53 := MAX($160)"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$160 := $130, {$204, $161} := $202",
+         "INNER HASH JOIN EACH  WITH ALL  ON $131 = $204"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$130 := $70, {$203, $131} := $201",
+         "INNER HASH JOIN EACH  WITH ALL  ON $120 = $203"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $120 := $110",
+         "$70 := ROOT_AVG($90)"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$50, $51, $52, $53, $170",
+         "TO __stage07_output",
+         "BY HASH($170)"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S08: Aggregate+",
+      "records_read": 5,
+      "records_written": 5,
+      "shuffle_output_bytes": 214,
+      "parallel_inputs": 1,
+      "slot_ms": 35,
+      "wait_ms_avg": 2,
+      "compute_ms_avg": 7,
+      "read_ms_avg": 0,
+      "write_ms_avg": 4,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$50, $51, $52, $53, $170",
+         "FROM __stage07_output"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$30 := round($41, 2)",
+         "$31 := round($42, 2)",
+         "$32 := round($43, 2)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $180 := $170",
+         "$40 := SUM_OF_COUNTS($50)",
+         "$41 := ROOT_AVG($51)",
+         "$42 := MIN($52)",
+         "$43 := MAX($53)"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$30, $31, $32, $40, $180",
+         "TO __stage08_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S09: Output",
+      "records_read": 5,
+      "records_written": 5,
+      "shuffle_output_bytes": 214,
+      "parallel_inputs": 1,
+      "slot_ms": 14,
+      "wait_ms_avg": 2,
+      "compute_ms_avg": 5,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$30, $31, $32, $40, $180",
+         "FROM __stage08_output"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$30 DESC"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$190, $191, $192, $193, $194",
+         "TO __stage09_output"
+        ]
+       }
+      ]
+     }
+    ],
+    "rows": [
+     {
+      "position": "C",
+      "players": 132,
+      "avg_height_in": 81.81,
+      "min_height_in": 77.5,
+      "max_height_in": 89.25
+     },
+     {
+      "position": "PF",
+      "players": 143,
+      "avg_height_in": 79.62,
+      "min_height_in": 76.0,
+      "max_height_in": 84.75
+     },
+     {
+      "position": "SF",
+      "players": 136,
+      "avg_height_in": 78.19,
+      "min_height_in": 74.75,
+      "max_height_in": 82.25
+     },
+     {
+      "position": "SG",
+      "players": 200,
+      "avg_height_in": 75.9,
+      "min_height_in": 69.5,
+      "max_height_in": 79.75
+     },
+     {
+      "position": "PG",
+      "players": 154,
+      "avg_height_in": 73.04,
+      "min_height_in": 67.75,
+      "max_height_in": 78.25
+     }
+    ]
+   }
+  ],
+  "median_elapsed_ms": 353,
+  "bytes_processed": 611831,
+  "bytes_billed": 31457280,
+  "reset": null,
+  "measured_at": "2026-11-13T04:59:08.963314+00:00"
+ },
+ "Q3": {
+  "title": "TUNED (change 2): reads the team_quarter_stats summary table instead of play_by_play.",
+  "sql": "-- Same output as before: averages per game for the team, by quarter.\nSELECT\n  period,\n  COUNT(DISTINCT game_id) AS games,\n  ROUND(SUM(pts) / COUNT(DISTINCT game_id), 2) AS avg_points,\n  ROUND(SUM(ast) / COUNT(DISTINCT game_id), 2) AS avg_assists,\n  ROUND(SUM(oreb) / COUNT(DISTINCT game_id), 2) AS avg_off_rebounds,\n  ROUND(SAFE_DIVIDE(SUM(fgm), SUM(fga)), 3) AS fg_pct,\n  ROUND(SUM(fg3m) / COUNT(DISTINCT game_id), 2) AS avg_3pm\nFROM cmpe138_project.team_quarter_stats\nWHERE team_id = 1610612744 AND season_year = 2015 AND season_type = 'Regular Season'\n  AND period BETWEEN 1 AND 4\nGROUP BY period\nORDER BY period",
+  "max_bytes_billed": 1000000000,
+  "estimate_bytes": 24337856,
+  "runs": [
+   {
+    "job_id": "b8caaca6-a43a-4702-b73a-76b8f4eaa138",
+    "bytes_processed": 24337856,
+    "bytes_billed": 25165824,
+    "elapsed_ms": 239,
+    "slot_ms": 31,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "d2c24613-d8f3-40f3-a286-f2fd74d1ef40",
+    "bytes_processed": 24337856,
+    "bytes_billed": 25165824,
+    "elapsed_ms": 176,
+    "slot_ms": 32,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "4737e35b-50ea-49bf-b431-692ab6c4f2a3",
+    "bytes_processed": 24337856,
+    "bytes_billed": 25165824,
+    "elapsed_ms": 177,
+    "slot_ms": 25,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT",
+    "plan": [
+     {
+      "name": "S00: Output",
+      "records_read": 244461,
+      "records_written": 4,
+      "shuffle_output_bytes": 0,
+      "parallel_inputs": 1,
+      "slot_ms": 25,
+      "wait_ms_avg": 1,
+      "compute_ms_avg": 22,
+      "read_ms_avg": 5,
+      "write_ms_avg": 0,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$3:game_id, $5:period, $6:pts, $7:fgm, $8:fga, $9:fg3m, $10:ast, $11:oreb, $1:season_year, $2:season_type, $4:team_id",
+         "FROM cmpe138_project.team_quarter_stats",
+         "WHERE and(equal($4, 1610612744), equal($1, 2015), equal($2, 'Regular Season'), between($5, 1, 4))"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$200 ASC"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$20 := round(divide(CAST($31 AS DOUBLE), CAST($30 AS DOUBLE)), 2)",
+         "$21 := round(divide(CAST($32 AS DOUBLE), CAST($30 AS DOUBLE)), 2)",
+         "$22 := round(divide(CAST($33 AS DOUBLE), CAST($30 AS DOUBLE)), 2)",
+         "$23 := round(safe_divide(CAST($34 AS DOUBLE), CAST($35 AS DOUBLE)), 3)",
+         "$24 := round(divide(CAST($36 AS DOUBLE), CAST($30 AS DOUBLE)), 2)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $200 := $190",
+         "$30 := ANY_VALUE($40)",
+         "$31 := ANY_VALUE($41)",
+         "$32 := ANY_VALUE($42)",
+         "$33 := ANY_VALUE($43)",
+         "$34 := ANY_VALUE($44)",
+         "$35 := ANY_VALUE($45)",
+         "$36 := ANY_VALUE($46)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $190 := $180",
+         "$40 := ANY_VALUE($56)",
+         "$41 := ANY_VALUE($55)",
+         "$42 := ANY_VALUE($54)",
+         "$43 := ANY_VALUE($53)",
+         "$44 := ANY_VALUE($52)",
+         "$45 := ANY_VALUE($51)",
+         "$46 := ANY_VALUE($50)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$50 := if(equal($181, 0), $66, NULL)",
+         "$51 := if(equal($181, 0), $65, NULL)",
+         "$52 := if(equal($181, 0), $64, NULL)",
+         "$53 := if(equal($181, 0), $63, NULL)",
+         "$54 := if(equal($181, 0), $62, NULL)",
+         "$55 := if(equal($181, 0), $61, NULL)",
+         "$56 := if(equal($181, 1), $60, NULL)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $180 := $170, $181 := $171",
+         "$60 := SUM_OF_COUNTS($70)",
+         "$61 := ANY_VALUE($71)",
+         "$62 := ANY_VALUE($72)",
+         "$63 := ANY_VALUE($73)",
+         "$64 := ANY_VALUE($74)",
+         "$65 := ANY_VALUE($75)",
+         "$66 := ANY_VALUE($76)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $170 := $160, $171 := $161",
+         "$70 := COUNT($86)",
+         "$71 := ANY_VALUE($85)",
+         "$72 := ANY_VALUE($84)",
+         "$73 := ANY_VALUE($83)",
+         "$74 := ANY_VALUE($82)",
+         "$75 := ANY_VALUE($81)",
+         "$76 := ANY_VALUE($80)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$80 := if(equal($161, 0), $95, NULL)",
+         "$81 := if(equal($161, 0), $94, NULL)",
+         "$82 := if(equal($161, 0), $93, NULL)",
+         "$83 := if(equal($161, 0), $92, NULL)",
+         "$84 := if(equal($161, 0), $91, NULL)",
+         "$85 := if(equal($161, 0), $90, NULL)",
+         "$86 := if(equal($161, 1), $162, NULL)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $160 := $150, $161 := $151, $162 := $152",
+         "$90 := SUM($100)",
+         "$91 := SUM($101)",
+         "$92 := SUM($102)",
+         "$93 := SUM($103)",
+         "$94 := SUM($104)",
+         "$95 := SUM($105)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $150 := $5, $151 := $130, $152 := $110",
+         "$100 := SUM($116)",
+         "$101 := SUM($115)",
+         "$102 := SUM($114)",
+         "$103 := SUM($113)",
+         "$104 := SUM($112)",
+         "$105 := SUM($111)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$110 := if(equal($130, 1), $3, NULL)",
+         "$111 := if(equal($130, 0), $9, NULL)",
+         "$112 := if(equal($130, 0), $8, NULL)",
+         "$113 := if(equal($130, 0), $7, NULL)",
+         "$114 := if(equal($130, 0), $11, NULL)",
+         "$115 := if(equal($130, 0), $10, NULL)",
+         "$116 := if(equal($130, 0), $6, NULL)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$120 := ARRAY<...>"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$210, $211, $212, $213, $214, $215, $216",
+         "TO __stage00_output"
+        ]
+       }
+      ]
+     }
+    ],
+    "rows": [
+     {
+      "period": 1,
+      "games": 77,
+      "avg_points": 29.58,
+      "avg_assists": 8.19,
+      "avg_off_rebounds": 3.1,
+      "fg_pct": 0.493,
+      "avg_3pm": 4.01
+     },
+     {
+      "period": 2,
+      "games": 77,
+      "avg_points": 28.51,
+      "avg_assists": 7.19,
+      "avg_off_rebounds": 3.22,
+      "fg_pct": 0.494,
+      "avg_3pm": 3.03
+     },
+     {
+      "period": 3,
+      "games": 77,
+      "avg_points": 28.39,
+      "avg_assists": 6.9,
+      "avg_off_rebounds": 3.44,
+      "fg_pct": 0.485,
+      "avg_3pm": 3.25
+     },
+     {
+      "period": 4,
+      "games": 77,
+      "avg_points": 26.77,
+      "avg_assists": 6.26,
+      "avg_off_rebounds": 3.62,
+      "fg_pct": 0.467,
+      "avg_3pm": 2.71
+     }
+    ]
+   }
+  ],
+  "median_elapsed_ms": 177,
+  "bytes_processed": 24337856,
+  "bytes_billed": 25165824,
+  "reset": null,
+  "measured_at": "2026-11-13T04:59:13.539647+00:00"
+ },
+ "Q4": {
+  "title": "TUNED (change 2): reads the team_quarter_stats summary table instead of play_by_play.",
+  "sql": "SELECT\n  period,\n  COUNT(DISTINCT game_id) AS games,\n  ROUND(SUM(blk) / COUNT(DISTINCT game_id), 2) AS avg_blocks,\n  ROUND(SUM(stl) / COUNT(DISTINCT game_id), 2) AS avg_steals,\n  ROUND(SUM(dreb) / COUNT(DISTINCT game_id), 2) AS avg_def_rebounds\nFROM cmpe138_project.team_quarter_stats\nWHERE team_id = 1610612744 AND season_year = 2015 AND season_type = 'Regular Season'\n  AND period BETWEEN 1 AND 4\nGROUP BY period\nORDER BY period",
+  "max_bytes_billed": 1000000000,
+  "estimate_bytes": 18470792,
+  "runs": [
+   {
+    "job_id": "f6336f56-1dd1-42e3-9d0c-0ad4f11e698d",
+    "bytes_processed": 18470792,
+    "bytes_billed": 18874368,
+    "elapsed_ms": 171,
+    "slot_ms": 21,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "b3ca329f-855f-44e2-9bbc-4fafda2f3cef",
+    "bytes_processed": 18470792,
+    "bytes_billed": 18874368,
+    "elapsed_ms": 157,
+    "slot_ms": 14,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "13fa5fc6-7303-4b5f-84fa-d5a5e354530f",
+    "bytes_processed": 18470792,
+    "bytes_billed": 18874368,
+    "elapsed_ms": 175,
+    "slot_ms": 23,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT",
+    "plan": [
+     {
+      "name": "S00: Output",
+      "records_read": 244461,
+      "records_written": 4,
+      "shuffle_output_bytes": 0,
+      "parallel_inputs": 1,
+      "slot_ms": 23,
+      "wait_ms_avg": 1,
+      "compute_ms_avg": 11,
+      "read_ms_avg": 7,
+      "write_ms_avg": 0,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$3:game_id, $5:period, $6:dreb, $7:blk, $8:stl, $1:season_year, $2:season_type, $4:team_id",
+         "FROM cmpe138_project.team_quarter_stats",
+         "WHERE and(equal($4, 1610612744), equal($1, 2015), equal($2, 'Regular Season'), between($5, 1, 4))"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$190 ASC"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$10 := round(divide(CAST($21 AS DOUBLE), CAST($20 AS DOUBLE)), 2)",
+         "$11 := round(divide(CAST($22 AS DOUBLE), CAST($20 AS DOUBLE)), 2)",
+         "$12 := round(divide(CAST($23 AS DOUBLE), CAST($20 AS DOUBLE)), 2)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $190 := $180",
+         "$20 := ANY_VALUE($30)",
+         "$21 := ANY_VALUE($31)",
+         "$22 := ANY_VALUE($32)",
+         "$23 := ANY_VALUE($33)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $180 := $170",
+         "$30 := ANY_VALUE($43)",
+         "$31 := ANY_VALUE($42)",
+         "$32 := ANY_VALUE($41)",
+         "$33 := ANY_VALUE($40)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$40 := if(equal($171, 0), $53, NULL)",
+         "$41 := if(equal($171, 0), $52, NULL)",
+         "$42 := if(equal($171, 0), $51, NULL)",
+         "$43 := if(equal($171, 1), $50, NULL)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $170 := $160, $171 := $161",
+         "$50 := SUM_OF_COUNTS($60)",
+         "$51 := ANY_VALUE($61)",
+         "$52 := ANY_VALUE($62)",
+         "$53 := ANY_VALUE($63)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $160 := $150, $161 := $151",
+         "$60 := COUNT($73)",
+         "$61 := ANY_VALUE($72)",
+         "$62 := ANY_VALUE($71)",
+         "$63 := ANY_VALUE($70)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$70 := if(equal($151, 0), $82, NULL)",
+         "$71 := if(equal($151, 0), $81, NULL)",
+         "$72 := if(equal($151, 0), $80, NULL)",
+         "$73 := if(equal($151, 1), $152, NULL)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $150 := $140, $151 := $141, $152 := $142",
+         "$80 := SUM($90)",
+         "$81 := SUM($91)",
+         "$82 := SUM($92)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $140 := $5, $141 := $120, $142 := $100",
+         "$90 := SUM($103)",
+         "$91 := SUM($102)",
+         "$92 := SUM($101)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$100 := if(equal($120, 1), $3, NULL)",
+         "$101 := if(equal($120, 0), $6, NULL)",
+         "$102 := if(equal($120, 0), $8, NULL)",
+         "$103 := if(equal($120, 0), $7, NULL)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$110 := ARRAY<...>"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$200, $201, $202, $203, $204",
+         "TO __stage00_output"
+        ]
+       }
+      ]
+     }
+    ],
+    "rows": [
+     {
+      "period": 1,
+      "games": 77,
+      "avg_blocks": 1.7,
+      "avg_steals": 2.26,
+      "avg_def_rebounds": 9.96
+     },
+     {
+      "period": 2,
+      "games": 77,
+      "avg_blocks": 1.43,
+      "avg_steals": 1.91,
+      "avg_def_rebounds": 9.0
+     },
+     {
+      "period": 3,
+      "games": 77,
+      "avg_blocks": 1.35,
+      "avg_steals": 2.32,
+      "avg_def_rebounds": 9.56
+     },
+     {
+      "period": 4,
+      "games": 77,
+      "avg_blocks": 1.44,
+      "avg_steals": 1.88,
+      "avg_def_rebounds": 8.68
+     }
+    ]
+   }
+  ],
+  "median_elapsed_ms": 171,
+  "bytes_processed": 18470792,
+  "bytes_billed": 18874368,
+  "reset": null,
+  "measured_at": "2026-11-13T04:59:18.092733+00:00"
+ },
+ "Q5": {
+  "title": "TUNED (change 1): reads play_by_play_tuned, partitioned by season_year and clustered by",
+  "sql": "-- (eventmsgtype, player1_team_id). The season filter is now on the table itself (partition\n-- pruning) and the join to game is gone, because season_year / season_type were copied in.\nSELECT\n  p.period,\n  COUNT(DISTINCT p.game_id) AS games,\n  COUNTIF(p.eventmsgactiontype IN (4, 26)) AS offensive_fouls,\n  COUNTIF(p.eventmsgactiontype IN (11, 12, 13, 16, 18, 19, 25, 30)) AS technical_fouls,\n  COUNTIF(p.eventmsgactiontype NOT IN (4, 26, 11, 12, 13, 16, 18, 19, 25, 30)) AS defensive_fouls,\n  ROUND(COUNTIF(p.eventmsgactiontype IN (4, 26)) / COUNT(DISTINCT p.game_id), 2) AS avg_offensive_fouls,\n  ROUND(COUNTIF(p.eventmsgactiontype NOT IN (4, 26, 11, 12, 13, 16, 18, 19, 25, 30))\n        / COUNT(DISTINCT p.game_id), 2) AS avg_defensive_fouls\nFROM cmpe138_project.play_by_play_tuned AS p\nWHERE p.season_year = 2015 AND p.season_type = 'Regular Season'\n  AND p.eventmsgtype = 6 AND p.player1_team_id = 1610612744 AND p.period BETWEEN 1 AND 4\nGROUP BY p.period\nORDER BY p.period",
+  "max_bytes_billed": 1000000000,
+  "estimate_bytes": 40007156,
+  "runs": [
+   {
+    "job_id": "6644f0a2-0159-45bf-bdef-96998275a36f",
+    "bytes_processed": 22572350,
+    "bytes_billed": 23068672,
+    "elapsed_ms": 204,
+    "slot_ms": 50,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "2a2db7bd-be9f-4519-abea-b8f6d602d822",
+    "bytes_processed": 22572350,
+    "bytes_billed": 23068672,
+    "elapsed_ms": 146,
+    "slot_ms": 62,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "902fbe6c-bbea-4f2a-a2e2-a2932d1521ac",
+    "bytes_processed": 22572350,
+    "bytes_billed": 23068672,
+    "elapsed_ms": 183,
+    "slot_ms": 41,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT",
+    "plan": [
+     {
+      "name": "S00: Output",
+      "records_read": 341747,
+      "records_written": 4,
+      "shuffle_output_bytes": 0,
+      "parallel_inputs": 4,
+      "slot_ms": 41,
+      "wait_ms_avg": 3,
+      "compute_ms_avg": 28,
+      "read_ms_avg": 9,
+      "write_ms_avg": 0,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$1:game_id, $3:eventmsgactiontype, $4:period, $2:eventmsgtype, $5:player1_team_id, $6:season_year, $7:season_type",
+         "FROM cmpe138_project.play_by_play_tuned",
+         "WHERE and(equal($6, 2015), equal($7, 'Regular Season'), equal($2, 6), equal($5, 1610612744), between($4, 1, 4))"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$200 ASC"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$10 := round(divide(CAST($22 AS DOUBLE), CAST($20 AS DOUBLE)), 2)",
+         "$11 := round(divide(CAST($23 AS DOUBLE), CAST($20 AS DOUBLE)), 2)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $200 := $190",
+         "$20 := ANY_VALUE($30)",
+         "$21 := ANY_VALUE($31)",
+         "$22 := ANY_VALUE($32)",
+         "$23 := ANY_VALUE($33)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $190 := $180",
+         "$30 := ANY_VALUE($43)",
+         "$31 := ANY_VALUE($42)",
+         "$32 := ANY_VALUE($41)",
+         "$33 := ANY_VALUE($40)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$40 := if(equal($181, 0), $53, NULL)",
+         "$41 := if(equal($181, 0), $52, NULL)",
+         "$42 := if(equal($181, 0), $51, NULL)",
+         "$43 := if(equal($181, 1), $50, NULL)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $180 := $170, $181 := $171",
+         "$50 := SUM_OF_COUNTS($60)",
+         "$51 := ANY_VALUE($61)",
+         "$52 := ANY_VALUE($62)",
+         "$53 := ANY_VALUE($63)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $170 := $160, $171 := $161",
+         "$60 := COUNT($73)",
+         "$61 := ANY_VALUE($72)",
+         "$62 := ANY_VALUE($71)",
+         "$63 := ANY_VALUE($70)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$70 := if(equal($161, 0), $82, NULL)",
+         "$71 := if(equal($161, 0), $81, NULL)",
+         "$72 := if(equal($161, 0), $80, NULL)",
+         "$73 := if(equal($161, 1), $162, NULL)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $160 := $150, $161 := $151, $162 := $152",
+         "$80 := SUM_OF_COUNTS($90)",
+         "$81 := SUM_OF_COUNTS($91)",
+         "$82 := SUM_OF_COUNTS($92)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $150 := $4, $151 := $120, $152 := $100",
+         "$90 := COUNTIF($103)",
+         "$91 := COUNTIF($102)",
+         "$92 := COUNTIF($101)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$100 := if(equal($120, 1), $1, NULL)",
+         "$101 := if(equal($120, 0), not(in($3, 4, 26, 11, 12, 13, 16, 18, 19, 25, 30)), NULL)",
+         "$102 := if(equal($120, 0), in($3, 4, 26), NULL)",
+         "$103 := if(equal($120, 0), in($3, 11, 12, 13, 16, 18, 19, 25, 30), NULL)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$110 := ARRAY<...>"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$210, $211, $212, $213, $214, $215, $216",
+         "TO __stage00_output"
+        ]
+       }
+      ]
+     }
+    ],
+    "rows": [
+     {
+      "period": 1,
+      "games": 76,
+      "offensive_fouls": 19,
+      "technical_fouls": 4,
+      "defensive_fouls": 293,
+      "avg_offensive_fouls": 0.25,
+      "avg_defensive_fouls": 3.86
+     },
+     {
+      "period": 2,
+      "games": 77,
+      "offensive_fouls": 33,
+      "technical_fouls": 8,
+      "defensive_fouls": 411,
+      "avg_offensive_fouls": 0.43,
+      "avg_defensive_fouls": 5.34
+     },
+     {
+      "period": 3,
+      "games": 77,
+      "offensive_fouls": 30,
+      "technical_fouls": 5,
+      "defensive_fouls": 372,
+      "avg_offensive_fouls": 0.39,
+      "avg_defensive_fouls": 4.83
+     },
+     {
+      "period": 4,
+      "games": 76,
+      "offensive_fouls": 34,
+      "technical_fouls": 8,
+      "defensive_fouls": 420,
+      "avg_offensive_fouls": 0.45,
+      "avg_defensive_fouls": 5.53
+     }
+    ]
+   }
+  ],
+  "median_elapsed_ms": 183,
+  "bytes_processed": 22572350,
+  "bytes_billed": 23068672,
+  "reset": null,
+  "measured_at": "2026-11-13T04:59:21.959159+00:00"
+ },
+ "Q6": {
+  "title": "CHANGED from the proposal (\"salary vs. score\"): neither dataset has salaries, so the",
+  "sql": "-- question is now the correlation between a player's age and scoring, per decade.\n-- One row per player-season: the combined total when the player was traded, else the team row.\nSELECT\n  DIV(s.season_start_year, 10) * 10 AS decade,\n  COUNT(*) AS player_seasons,\n  ROUND(CORR(s.age, s.pts_per_game), 3) AS corr_age_ppg,\n  ROUND(AVG(s.age), 1) AS avg_age\nFROM (\n  SELECT ps.season_start_year, ps.age, ps.pts_per_game\n  FROM cmpe138_project.player_season_stats AS ps\n  JOIN cmpe138_project.player_map AS m ON m.stats_player_id = ps.player_id\n  WHERE ps.g >= 20\n  QUALIFY ROW_NUMBER() OVER (PARTITION BY ps.player_id, ps.season ORDER BY ps.is_combined_total DESC) = 1\n) AS s\nGROUP BY decade\nORDER BY decade",
+  "max_bytes_billed": 1000000000,
+  "estimate_bytes": 1717526,
+  "runs": [
+   {
+    "job_id": "e70e05dc-ba10-4414-bf64-c36fcdddd88d",
+    "bytes_processed": 1717526,
+    "bytes_billed": 20971520,
+    "elapsed_ms": 220,
+    "slot_ms": 37,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "0721b577-c11a-4857-9ade-85a6b539f4eb",
+    "bytes_processed": 1717526,
+    "bytes_billed": 20971520,
+    "elapsed_ms": 149,
+    "slot_ms": 36,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "158944d7-7996-418f-a579-1b00bb9f8532",
+    "bytes_processed": 1717526,
+    "bytes_billed": 20971520,
+    "elapsed_ms": 168,
+    "slot_ms": 42,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT",
+    "plan": [
+     {
+      "name": "S00: Output",
+      "records_read": 36973,
+      "records_written": 9,
+      "shuffle_output_bytes": 0,
+      "parallel_inputs": 2,
+      "slot_ms": 42,
+      "wait_ms_avg": 0,
+      "compute_ms_avg": 12,
+      "read_ms_avg": 5,
+      "write_ms_avg": 0,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$10:season, $11:player_id, $12:age, $14:pts_per_game, $15:season_start_year, $16:is_combined_total, $13:g",
+         "FROM cmpe138_project.player_season_stats",
+         "WHERE greater_or_equal($13, 20)"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$1:stats_player_id",
+         "FROM cmpe138_project.player_map"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$110 ASC"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$20 := round($31, 3)",
+         "$21 := round($32, 1)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $110 := $100",
+         "$30 := SUM_OF_COUNTS($40)",
+         "$31 := ROOT_CORR($41)",
+         "$32 := ROOT_AVG($42)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $100 := $51",
+         "$40 := COUNT_STAR()",
+         "$41 := SHARD_CORR_STATS($50, $91)",
+         "$42 := SHARD_AVG($90)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$50 := CAST($90 AS DOUBLE)",
+         "$51 := multiply(div($92, 10), 10)"
+        ]
+       },
+       {
+        "kind": "FILTER",
+        "substeps": [
+         "equal($60, 1)"
+        ]
+       },
+       {
+        "kind": "ANALYTIC_FUNCTION",
+        "substeps": [
+         "$60 := ROW_NUMBER() OVER (PARTITION BY $81, $80 ORDER BY $85 DESC)"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$71 ASC, $70 ASC, $75 DESC"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$70 := $10, $71 := $11, $72 := $12, $73 := $14, $74 := $15, $75 := $16",
+         "INNER HASH JOIN ALL  WITH ALL  ON $11 = $1"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$120, $121, $122, $123",
+         "TO __stage00_output"
+        ]
+       }
+      ]
+     }
+    ],
+    "rows": [
+     {
+      "decade": 1940,
+      "player_seasons": 445,
+      "corr_age_ppg": 0.023,
+      "avg_age": 25.8
+     },
+     {
+      "decade": 1950,
+      "player_seasons": 805,
+      "corr_age_ppg": 0.087,
+      "avg_age": 26.2
+     },
+     {
+      "decade": 1960,
+      "player_seasons": 1061,
+      "corr_age_ppg": 0.247,
+      "avg_age": 26.1
+     },
+     {
+      "decade": 1970,
+      "player_seasons": 2112,
+      "corr_age_ppg": 0.153,
+      "avg_age": 26.2
+     },
+     {
+      "decade": 1980,
+      "player_seasons": 2739,
+      "corr_age_ppg": 0.095,
+      "avg_age": 26.4
+     },
+     {
+      "decade": 1990,
+      "player_seasons": 3440,
+      "corr_age_ppg": -0.001,
+      "avg_age": 27.3
+     },
+     {
+      "decade": 2000,
+      "player_seasons": 3797,
+      "corr_age_ppg": -0.055,
+      "avg_age": 26.9
+     },
+     {
+      "decade": 2010,
+      "player_seasons": 4091,
+      "corr_age_ppg": -0.007,
+      "avg_age": 26.5
+     },
+     {
+      "decade": 2020,
+      "player_seasons": 2335,
+      "corr_age_ppg": 0.053,
+      "avg_age": 26.5
+     }
+    ]
+   }
+  ],
+  "median_elapsed_ms": 168,
+  "bytes_processed": 1717526,
+  "bytes_billed": 20971520,
+  "reset": null,
+  "measured_at": "2026-11-13T04:59:26.422752+00:00"
+ },
+ "Q7": {
+  "title": "How one player's stats changed over their career, with year-over-year change.",
+  "sql": "SELECT\n  p.full_name, s.season_label, s.team, s.age, s.g, s.mp_per_game, s.pts_per_game, s.trb_per_game,\n  s.ast_per_game, s.fg_percent,\n  ROUND(s.pts_per_game - LAG(s.pts_per_game) OVER (ORDER BY s.season), 1) AS pts_change,\n  ROUND(s.trb_per_game - LAG(s.trb_per_game) OVER (ORDER BY s.season), 1) AS trb_change,\n  ROUND(s.ast_per_game - LAG(s.ast_per_game) OVER (ORDER BY s.season), 1) AS ast_change\nFROM cmpe138_project.player AS p\nJOIN cmpe138_project.player_map AS m ON m.nba_player_id = p.id\nJOIN cmpe138_project.player_season_stats AS s ON s.player_id = m.stats_player_id\nWHERE p.id = 201939\nQUALIFY ROW_NUMBER() OVER (PARTITION BY s.season ORDER BY s.is_combined_total DESC) = 1\nORDER BY s.season",
+  "max_bytes_billed": 1000000000,
+  "estimate_bytes": 3069279,
+  "runs": [
+   {
+    "job_id": "692a998f-8aa2-4059-bff8-edd119688cc1",
+    "bytes_processed": 3069279,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 163,
+    "slot_ms": 45,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "c48dc94f-72cd-41a9-82c1-69814ba2d24e",
+    "bytes_processed": 3069279,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 159,
+    "slot_ms": 79,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "3b196a75-3d3c-4d88-b5d0-f99562f4005e",
+    "bytes_processed": 3069279,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 181,
+    "slot_ms": 34,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT",
+    "plan": [
+     {
+      "name": "S00: Output",
+      "records_read": 41804,
+      "records_written": 18,
+      "shuffle_output_bytes": 0,
+      "parallel_inputs": 3,
+      "slot_ms": 34,
+      "wait_ms_avg": 0,
+      "compute_ms_avg": 6,
+      "read_ms_avg": 4,
+      "write_ms_avg": 0,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$20:id, $21:full_name",
+         "FROM cmpe138_project.player",
+         "WHERE equal($20, 201939)"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$30:nba_player_id, $31:stats_player_id",
+         "FROM cmpe138_project.player_map",
+         "WHERE equal($30, 201939)"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$1:season, $2:player_id, $3:age, $4:team, $5:g, $6:mp_per_game, $7:fg_percent, $8:trb_per_game, $9:ast_per_game, $10:pts_per_game, $11:season_label, $12:is_combined_total",
+         "FROM cmpe138_project.player_season_stats"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$170 ASC"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$40 := round(subtract($178, $181), 1)",
+         "$41 := round(subtract($176, $182), 1)",
+         "$42 := round(subtract($177, $183), 1)"
+        ]
+       },
+       {
+        "kind": "FILTER",
+        "substeps": [
+         "equal($50, 1)"
+        ]
+       },
+       {
+        "kind": "ANALYTIC_FUNCTION",
+        "substeps": [
+         "$50 := ROW_NUMBER() OVER (PARTITION BY $150 ORDER BY $160 DESC)"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$130 ASC, $140 DESC"
+        ]
+       },
+       {
+        "kind": "ANALYTIC_FUNCTION",
+        "substeps": [
+         "$60 := LAG($118) OVER (ORDER BY $110 ASC)",
+         "$61 := LAG($116) OVER (ORDER BY $110 ASC)",
+         "$62 := LAG($117) OVER (ORDER BY $110 ASC)"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$91 ASC"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$90 := $80, $91 := $1, $92 := $3, $93 := $4, $94 := $5, $95 := $6, $96 := $7, $97 := $8, $98 := $9, $99 := $10, $100 := $11, $101 := $12",
+         "INNER HASH JOIN ALL  WITH ALL  ON $81 = $2"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$80 := $21, $81 := $31",
+         "INNER HASH JOIN ALL  WITH ALL  ON $20 = $30"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$190, $191, $192, $193, $194, $195, $196, $197, $198, $199, $200, $201, $202",
+         "TO __stage00_output"
+        ]
+       }
+      ]
+     }
+    ],
+    "rows": [
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2009-10",
+      "team": "GSW",
+      "age": 21,
+      "g": 80,
+      "mp_per_game": 36.2,
+      "pts_per_game": 17.5,
+      "trb_per_game": 4.5,
+      "ast_per_game": 5.9,
+      "fg_percent": 0.462,
+      "pts_change": null,
+      "trb_change": null,
+      "ast_change": null
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2010-11",
+      "team": "GSW",
+      "age": 22,
+      "g": 74,
+      "mp_per_game": 33.6,
+      "pts_per_game": 18.6,
+      "trb_per_game": 3.9,
+      "ast_per_game": 5.8,
+      "fg_percent": 0.48,
+      "pts_change": 1.1,
+      "trb_change": -0.6,
+      "ast_change": -0.1
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2011-12",
+      "team": "GSW",
+      "age": 23,
+      "g": 26,
+      "mp_per_game": 28.2,
+      "pts_per_game": 14.7,
+      "trb_per_game": 3.4,
+      "ast_per_game": 5.3,
+      "fg_percent": 0.49,
+      "pts_change": -3.9,
+      "trb_change": -0.5,
+      "ast_change": -0.5
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2012-13",
+      "team": "GSW",
+      "age": 24,
+      "g": 78,
+      "mp_per_game": 38.2,
+      "pts_per_game": 22.9,
+      "trb_per_game": 4.0,
+      "ast_per_game": 6.9,
+      "fg_percent": 0.451,
+      "pts_change": 8.2,
+      "trb_change": 0.6,
+      "ast_change": 1.6
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2013-14",
+      "team": "GSW",
+      "age": 25,
+      "g": 78,
+      "mp_per_game": 36.5,
+      "pts_per_game": 24.0,
+      "trb_per_game": 4.3,
+      "ast_per_game": 8.5,
+      "fg_percent": 0.471,
+      "pts_change": 1.1,
+      "trb_change": 0.3,
+      "ast_change": 1.6
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2014-15",
+      "team": "GSW",
+      "age": 26,
+      "g": 80,
+      "mp_per_game": 32.7,
+      "pts_per_game": 23.8,
+      "trb_per_game": 4.3,
+      "ast_per_game": 7.7,
+      "fg_percent": 0.487,
+      "pts_change": -0.2,
+      "trb_change": 0.0,
+      "ast_change": -0.8
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2015-16",
+      "team": "GSW",
+      "age": 27,
+      "g": 79,
+      "mp_per_game": 34.2,
+      "pts_per_game": 30.1,
+      "trb_per_game": 5.4,
+      "ast_per_game": 6.7,
+      "fg_percent": 0.504,
+      "pts_change": 6.3,
+      "trb_change": 1.1,
+      "ast_change": -1.0
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2016-17",
+      "team": "GSW",
+      "age": 28,
+      "g": 79,
+      "mp_per_game": 33.4,
+      "pts_per_game": 25.3,
+      "trb_per_game": 4.5,
+      "ast_per_game": 6.6,
+      "fg_percent": 0.468,
+      "pts_change": -4.8,
+      "trb_change": -0.9,
+      "ast_change": -0.1
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2017-18",
+      "team": "GSW",
+      "age": 29,
+      "g": 51,
+      "mp_per_game": 32.0,
+      "pts_per_game": 26.4,
+      "trb_per_game": 5.1,
+      "ast_per_game": 6.1,
+      "fg_percent": 0.495,
+      "pts_change": 1.1,
+      "trb_change": 0.6,
+      "ast_change": -0.5
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2018-19",
+      "team": "GSW",
+      "age": 30,
+      "g": 69,
+      "mp_per_game": 33.8,
+      "pts_per_game": 27.3,
+      "trb_per_game": 5.3,
+      "ast_per_game": 5.2,
+      "fg_percent": 0.472,
+      "pts_change": 0.9,
+      "trb_change": 0.2,
+      "ast_change": -0.9
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2019-20",
+      "team": "GSW",
+      "age": 31,
+      "g": 5,
+      "mp_per_game": 27.8,
+      "pts_per_game": 20.8,
+      "trb_per_game": 5.2,
+      "ast_per_game": 6.6,
+      "fg_percent": 0.402,
+      "pts_change": -6.5,
+      "trb_change": -0.1,
+      "ast_change": 1.4
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2020-21",
+      "team": "GSW",
+      "age": 32,
+      "g": 63,
+      "mp_per_game": 34.2,
+      "pts_per_game": 32.0,
+      "trb_per_game": 5.5,
+      "ast_per_game": 5.8,
+      "fg_percent": 0.482,
+      "pts_change": 11.2,
+      "trb_change": 0.3,
+      "ast_change": -0.8
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2021-22",
+      "team": "GSW",
+      "age": 33,
+      "g": 64,
+      "mp_per_game": 34.5,
+      "pts_per_game": 25.5,
+      "trb_per_game": 5.2,
+      "ast_per_game": 6.3,
+      "fg_percent": 0.437,
+      "pts_change": -6.5,
+      "trb_change": -0.3,
+      "ast_change": 0.5
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2022-23",
+      "team": "GSW",
+      "age": 34,
+      "g": 56,
+      "mp_per_game": 34.7,
+      "pts_per_game": 29.4,
+      "trb_per_game": 6.1,
+      "ast_per_game": 6.3,
+      "fg_percent": 0.493,
+      "pts_change": 3.9,
+      "trb_change": 0.9,
+      "ast_change": 0.0
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2023-24",
+      "team": "GSW",
+      "age": 35,
+      "g": 74,
+      "mp_per_game": 32.7,
+      "pts_per_game": 26.4,
+      "trb_per_game": 4.5,
+      "ast_per_game": 5.1,
+      "fg_percent": 0.45,
+      "pts_change": -3.0,
+      "trb_change": -1.6,
+      "ast_change": -1.2
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2024-25",
+      "team": "GSW",
+      "age": 36,
+      "g": 70,
+      "mp_per_game": 32.2,
+      "pts_per_game": 24.5,
+      "trb_per_game": 4.4,
+      "ast_per_game": 6.0,
+      "fg_percent": 0.448,
+      "pts_change": -1.9,
+      "trb_change": -0.1,
+      "ast_change": 0.9
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2025-26",
+      "team": "GSW",
+      "age": 37,
+      "g": 43,
+      "mp_per_game": 30.9,
+      "pts_per_game": 26.6,
+      "trb_per_game": 3.6,
+      "ast_per_game": 4.7,
+      "fg_percent": 0.468,
+      "pts_change": 2.1,
+      "trb_change": -0.8,
+      "ast_change": -1.3
+     },
+     {
+      "full_name": "Stephen Curry",
+      "season_label": "2026-27",
+      "team": "GSW",
+      "age": 38,
+      "g": 5,
+      "mp_per_game": 28.0,
+      "pts_per_game": 29.2,
+      "trb_per_game": 3.8,
+      "ast_per_game": 4.0,
+      "fg_percent": 0.477,
+      "pts_change": 2.6,
+      "trb_change": 0.2,
+      "ast_change": -0.7
+     }
+    ]
+   }
+  ],
+  "median_elapsed_ms": 163,
+  "bytes_processed": 3069279,
+  "bytes_billed": 31457280,
+  "reset": null,
+  "measured_at": "2026-11-13T04:59:30.770163+00:00"
+ },
+ "Q8": {
+  "title": "CHANGE STATEMENT (INSERT). Project a player's next-season stats from their last three",
+  "sql": "-- seasons (weights 3-2-1, most recent heaviest) and store the projection.\nINSERT INTO cmpe138_project.player_projection\n  (stats_player_id, projected_season, based_on_seasons, pts_per_game, trb_per_game, ast_per_game, created_at)\nWITH one_row_per_season AS (\n  SELECT s.player_id, s.season, s.pts_per_game, s.trb_per_game, s.ast_per_game\n  FROM cmpe138_project.player_season_stats AS s\n  JOIN cmpe138_project.player_map AS m ON m.stats_player_id = s.player_id\n  WHERE m.nba_player_id = 201939\n  QUALIFY ROW_NUMBER() OVER (PARTITION BY s.season ORDER BY s.is_combined_total DESC) = 1\n),\nseasons AS (\n  SELECT *, ROW_NUMBER() OVER (ORDER BY season DESC) AS recency\n  FROM one_row_per_season\n)\nSELECT\n  player_id,\n  MAX(season) + 1,\n  COUNT(*),\n  ROUND(SUM(pts_per_game * (4 - recency)) / SUM(4 - recency), 1),\n  ROUND(SUM(trb_per_game * (4 - recency)) / SUM(4 - recency), 1),\n  ROUND(SUM(ast_per_game * (4 - recency)) / SUM(4 - recency), 1),\n  CURRENT_TIMESTAMP()\nFROM seasons\nWHERE recency <= 3\nGROUP BY player_id",
+  "max_bytes_billed": 1000000000,
+  "estimate_bytes": 1491886,
+  "runs": [
+   {
+    "job_id": "1f8ff808-2d08-4ac3-acd6-5ae1b3579cbf",
+    "bytes_processed": 1491886,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 1254,
+    "slot_ms": 2229,
+    "cache_hit": false,
+    "dml_rows": 1,
+    "statement_type": "INSERT"
+   },
+   {
+    "job_id": "c1025abe-a8d3-4c5b-8614-64ab3fc789c3",
+    "bytes_processed": 1491886,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 1095,
+    "slot_ms": 2756,
+    "cache_hit": false,
+    "dml_rows": 1,
+    "statement_type": "INSERT"
+   },
+   {
+    "job_id": "dccdddfd-facc-41a0-b9d8-362a1e996a27",
+    "bytes_processed": 1491886,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 1135,
+    "slot_ms": 2463,
+    "cache_hit": false,
+    "dml_rows": 1,
+    "statement_type": "INSERT",
+    "plan": [
+     {
+      "name": "S00: Input",
+      "records_read": 4831,
+      "records_written": 1,
+      "shuffle_output_bytes": 14,
+      "parallel_inputs": 1,
+      "slot_ms": 79,
+      "wait_ms_avg": 2,
+      "compute_ms_avg": 14,
+      "read_ms_avg": 2,
+      "write_ms_avg": 20,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$11:stats_player_id, $10:nba_player_id",
+         "FROM cmpe138_project.player_map",
+         "WHERE equal($10, 201939)"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$11",
+         "TO __stage00_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S02: Build",
+      "records_read": 1,
+      "records_written": 8,
+      "shuffle_output_bytes": 16753,
+      "parallel_inputs": 8,
+      "slot_ms": 145,
+      "wait_ms_avg": 19,
+      "compute_ms_avg": 11,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$11",
+         "FROM __stage00_output"
+        ]
+       },
+       {
+        "kind": "BUILD_JOIN_TABLE",
+        "substeps": [
+         "$236 := { { $11 } }"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$236",
+         "TO __stage02_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S03: Join",
+      "records_read": 32150,
+      "records_written": 18,
+      "shuffle_output_bytes": 936,
+      "parallel_inputs": 1,
+      "slot_ms": 22,
+      "wait_ms_avg": 2,
+      "compute_ms_avg": 13,
+      "read_ms_avg": 5,
+      "write_ms_avg": 2,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$1:season, $2:player_id, $3:trb_per_game, $4:ast_per_game, $5:pts_per_game, $6:is_combined_total",
+         "FROM cmpe138_project.player_season_stats"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$236",
+         "FROM __stage02_output"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$140 := $1, $141 := $2, $142 := $3, $143 := $4, $144 := $5, $145 := $6, {$237} := $236",
+         "INNER HASH JOIN EACH  WITH ALL  ON $2 = $237"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$140, $141, $142, $143, $144, $145",
+         "TO __stage03_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S04: Sort+",
+      "records_read": 18,
+      "records_written": 18,
+      "shuffle_output_bytes": 900,
+      "parallel_inputs": 101,
+      "slot_ms": 1446,
+      "wait_ms_avg": 3,
+      "compute_ms_avg": 6,
+      "read_ms_avg": 0,
+      "write_ms_avg": 2,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$140, $141, $142, $143, $144, $145",
+         "FROM __stage03_output"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$167",
+         "FROM __BROADCAST0"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$110, $111, $112, $113, $114, $115",
+         "FROM __SHUFFLE1"
+        ]
+       },
+       {
+        "kind": "FILTER",
+        "substeps": [
+         "equal($85, 1)"
+        ]
+       },
+       {
+        "kind": "ANALYTIC_FUNCTION",
+        "substeps": [
+         "$90 := ROW_NUMBER() OVER (PARTITION BY $150 ORDER BY $155 DESC)"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$120 ASC, $125 DESC"
+        ]
+       },
+       {
+        "kind": "ANALYTIC_FUNCTION",
+        "substeps": [
+         "$100 := ROW_NUMBER($167) OVER (PARTITION BY $170 ORDER BY $175 DESC)"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$110 ASC, $115 DESC"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$80, $81, $82, $83, $84",
+         "TO __stage04_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S05: Aggregate+",
+      "records_read": 18,
+      "records_written": 1,
+      "shuffle_output_bytes": 37,
+      "parallel_inputs": 1,
+      "slot_ms": 7,
+      "wait_ms_avg": 1,
+      "compute_ms_avg": 6,
+      "read_ms_avg": 0,
+      "write_ms_avg": 0,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$80, $81, $82, $83, $84",
+         "FROM __stage04_output"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "$186 := shard_sink_stats($185)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$185 := STRUCT<...>"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$186",
+         "TO __stage05_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S06: Aggregate",
+      "records_read": 1,
+      "records_written": 1,
+      "shuffle_output_bytes": 27,
+      "parallel_inputs": 1,
+      "slot_ms": 10,
+      "wait_ms_avg": 3,
+      "compute_ms_avg": 4,
+      "read_ms_avg": 0,
+      "write_ms_avg": 0,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$186",
+         "FROM __stage05_output"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "$187 := root_sink_stats($186)"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$187",
+         "TO __stage06_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S07: Sort+",
+      "records_read": 19,
+      "records_written": 1,
+      "shuffle_output_bytes": 68,
+      "parallel_inputs": 1,
+      "slot_ms": 37,
+      "wait_ms_avg": 1,
+      "compute_ms_avg": 14,
+      "read_ms_avg": 0,
+      "write_ms_avg": 3,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$187",
+         "FROM __stage06_output"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$80, $81, $82, $83, $84",
+         "FROM __stage04_output"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $210 := $201",
+         "$40 := MAX($200)",
+         "$41 := COUNT_STAR()",
+         "$42 := SUM($50)",
+         "$43 := SUM($51)",
+         "$44 := SUM($52)",
+         "$45 := SUM($53)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$50 := multiply($204, CAST(subtract(4, $60) AS DOUBLE))",
+         "$51 := multiply($202, CAST(subtract(4, $60) AS DOUBLE))",
+         "$52 := multiply($203, CAST(subtract(4, $60) AS DOUBLE))",
+         "$53 := subtract(4, $60)"
+        ]
+       },
+       {
+        "kind": "FILTER",
+        "substeps": [
+         "less_or_equal($60, 3)"
+        ]
+       },
+       {
+        "kind": "ANALYTIC_FUNCTION",
+        "substeps": [
+         "$60 := ROW_NUMBER($187) OVER (ORDER BY $190 DESC)"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$80 DESC"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$40, $41, $42, $43, $44, $45, $210",
+         "TO __stage07_output",
+         "BY HASH($210)"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S08: Aggregate+",
+      "records_read": 1,
+      "records_written": 1,
+      "shuffle_output_bytes": 62,
+      "parallel_inputs": 1,
+      "slot_ms": 14,
+      "wait_ms_avg": 2,
+      "compute_ms_avg": 8,
+      "read_ms_avg": 0,
+      "write_ms_avg": 3,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$40, $41, $42, $43, $44, $45, $210",
+         "FROM __stage07_output"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$20 := add($30, 1)",
+         "$21 := round(divide($32, CAST($35 AS DOUBLE)), 1)",
+         "$22 := round(divide($33, CAST($35 AS DOUBLE)), 1)",
+         "$23 := round(divide($34, CAST($35 AS DOUBLE)), 1)",
+         "$24 := 1794545983.462399000"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $220 := $210",
+         "$30 := MAX($40)",
+         "$31 := SUM_OF_COUNTS($41)",
+         "$32 := SUM($42)",
+         "$33 := SUM($43)",
+         "$34 := SUM($44)",
+         "$35 := SUM($45)"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$20, $21, $22, $23, $24, $31, $220",
+         "TO __stage08_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S09: Coalesce",
+      "records_read": 1,
+      "records_written": 1,
+      "shuffle_output_bytes": 62,
+      "parallel_inputs": 50,
+      "slot_ms": 592,
+      "wait_ms_avg": 13,
+      "compute_ms_avg": 6,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "FROM __stage08_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S0A: Output",
+      "records_read": 1,
+      "records_written": 1,
+      "shuffle_output_bytes": 0,
+      "parallel_inputs": 1,
+      "slot_ms": 106,
+      "wait_ms_avg": 96,
+      "compute_ms_avg": 18,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$20, $21, $22, $23, $24, $31, $220",
+         "FROM __stage09_output"
+        ]
+       },
+       {
+        "kind": "EXPORT",
+        "substeps": [
+         "$220:stats_player_id, $20:projected_season, $31:based_on_seasons, $21:pts_per_game, $22:trb_per_game, $23:ast_per_game, $24:created_at",
+         "TO cmpe138_project.player_projection"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$20, $21, $22, $23, $24, $31, $220",
+         "TO __stage0A_output"
+        ]
+       }
+      ]
+     }
+    ],
+    "rows": []
+   }
+  ],
+  "median_elapsed_ms": 1135,
+  "bytes_processed": 1491886,
+  "bytes_billed": 31457280,
+  "reset": {
+   "job_id": "59cfc3aa-7193-478e-8453-e35fa962e9db",
+   "bytes_processed": 59,
+   "bytes_billed": 10485760,
+   "elapsed_ms": 1272,
+   "slot_ms": 1326,
+   "cache_hit": false,
+   "dml_rows": 1,
+   "statement_type": "DELETE"
+  },
+  "measured_at": "2026-11-13T04:59:47.424656+00:00"
+ },
+ "Q9": {
+  "title": "TUNED (change 3): reads game_tuned (partitioned by season_year, clustered by team ids),",
+  "sql": "-- and the team / season filter is written inside each branch of the UNION ALL.\nSELECT\n  t.full_name,\n  x.venue,\n  COUNT(*) AS games,\n  ROUND(AVG(x.pts), 1) AS avg_pts,\n  ROUND(AVG(x.opp_pts), 1) AS avg_opp_pts,\n  ROUND(AVG(x.fg_pct), 3) AS avg_fg_pct,\n  ROUND(AVG(x.reb), 1) AS avg_reb,\n  ROUND(COUNTIF(x.wl = 'W') / COUNT(*), 3) AS win_pct\nFROM (\n  SELECT team_id_home AS team_id, 'home' AS venue, pts_home AS pts, pts_away AS opp_pts,\n         fg_pct_home AS fg_pct, reb_home AS reb, wl_home AS wl\n  FROM cmpe138_project.game_tuned\n  WHERE season_year = 2015 AND season_type = 'Regular Season' AND team_id_home = 1610612744\n  UNION ALL\n  SELECT team_id_away, 'away', pts_away, pts_home, fg_pct_away, reb_away, wl_away\n  FROM cmpe138_project.game_tuned\n  WHERE season_year = 2015 AND season_type = 'Regular Season' AND team_id_away = 1610612744\n) AS x\nJOIN cmpe138_project.team AS t ON t.id = x.team_id\nGROUP BY t.full_name, x.venue",
+  "max_bytes_billed": 1000000000,
+  "estimate_bytes": 133956,
+  "runs": [
+   {
+    "job_id": "ea8872c2-0e13-4bfd-be11-ce3b4edb59a1",
+    "bytes_processed": 133956,
+    "bytes_billed": 20971520,
+    "elapsed_ms": 322,
+    "slot_ms": 36,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "2b0dbf2d-6795-4666-86b1-818e5bab52b7",
+    "bytes_processed": 133956,
+    "bytes_billed": 20971520,
+    "elapsed_ms": 532,
+    "slot_ms": 481,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "a36cc3c6-c249-40bb-a23f-86e48983e924",
+    "bytes_processed": 133956,
+    "bytes_billed": 20971520,
+    "elapsed_ms": 466,
+    "slot_ms": 22,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT",
+    "plan": [
+     {
+      "name": "S00: Output",
+      "records_read": 2884,
+      "records_written": 2,
+      "shuffle_output_bytes": 0,
+      "parallel_inputs": 3,
+      "slot_ms": 22,
+      "wait_ms_avg": 0,
+      "compute_ms_avg": 3,
+      "read_ms_avg": 2,
+      "write_ms_avg": 0,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$12:team_id_home, $13:wl_home, $14:fg_pct_home, $15:reb_home, $16:pts_home, $17:pts_away, $10:season_year, $11:season_type",
+         "FROM cmpe138_project.game_tuned",
+         "WHERE and(equal($10, 2015), equal($11, 'Regular Season'), equal($12, 1610612744))"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$22:pts_home, $23:team_id_away, $24:wl_away, $25:fg_pct_away, $26:reb_away, $27:pts_away, $20:season_year, $21:season_type",
+         "FROM cmpe138_project.game_tuned__1_",
+         "WHERE and(equal($20, 2015), equal($21, 'Regular Season'), equal($23, 1610612744))"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$1:id, $2:full_name",
+         "FROM cmpe138_project.team",
+         "WHERE equal($1, 1610612744)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$30 := round($40, 1)",
+         "$31 := round($41, 1)",
+         "$32 := round($42, 3)",
+         "$33 := round($43, 1)",
+         "$34 := round(divide(CAST($44 AS DOUBLE), CAST($45 AS DOUBLE)), 3)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $150 := $140, $151 := $141",
+         "$40 := ROOT_AVG($50)",
+         "$41 := ROOT_AVG($51)",
+         "$42 := ROOT_AVG($52)",
+         "$43 := ROOT_AVG($53)",
+         "$44 := SUM_OF_COUNTS($54)",
+         "$45 := SUM_OF_COUNTS($55)"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "GROUP BY $140 := $136, $141 := $130",
+         "$50 := SHARD_AVG($131)",
+         "$51 := SHARD_AVG($132)",
+         "$52 := SHARD_AVG($133)",
+         "$53 := SHARD_AVG($134)",
+         "$54 := COUNTIF($60)",
+         "$55 := COUNT_STAR()"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$60 := equal($135, 'W')"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$130 := $71, $131 := $72, $132 := $73, $133 := $74, $134 := $75, $135 := $76, $136 := $2",
+         "INNER HASH JOIN ALL  WITH ALL  ON $70 = $1"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$80 := 'home'"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$90 := 'away'"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$150, $30, $31, $32, $33, $34, $45, $151",
+         "TO __stage00_output"
+        ]
+       }
+      ]
+     }
+    ],
+    "rows": [
+     {
+      "full_name": "Golden State Warriors",
+      "venue": "home",
+      "games": 41,
+      "avg_pts": 116.3,
+      "avg_opp_pts": 101.9,
+      "avg_fg_pct": 0.494,
+      "avg_reb": 47.1,
+      "win_pct": 0.951
+     },
+     {
+      "full_name": "Golden State Warriors",
+      "venue": "away",
+      "games": 41,
+      "avg_pts": 113.5,
+      "avg_opp_pts": 106.4,
+      "avg_fg_pct": 0.483,
+      "avg_reb": 45.3,
+      "win_pct": 0.829
+     }
+    ]
+   }
+  ],
+  "median_elapsed_ms": 466,
+  "bytes_processed": 133956,
+  "bytes_billed": 20971520,
+  "reset": null,
+  "measured_at": "2026-11-13T04:59:52.546567+00:00"
+ },
+ "Q10": {
+  "title": "TUNED (change 3: reads game_tuned). CHANGE STATEMENT (INSERT). Project a team's scoring if a player from another team joins",
+  "sql": "-- it: team's points per game, plus the incoming player's points per game, minus those of the\n-- team's highest-minute player at the same position, who loses the spot. Stores the scenario.\nINSERT INTO cmpe138_project.team_projection\n  (team_id, season_year, added_player_id, replaced_player_id, current_pts, projected_pts, created_at)\nWITH team_pts AS (\n  SELECT AVG(IF(team_id_home = 1610612744, pts_home, pts_away)) AS ppg\n  FROM cmpe138_project.game_tuned\n  WHERE season_year = 2015 AND season_type = 'Regular Season'\n    AND 1610612744 IN (team_id_home, team_id_away)\n),\nincoming AS (\n  SELECT player_id, pos, pts_per_game\n  FROM cmpe138_project.player_season_stats\n  WHERE player_id = 'jamesle01' AND season = 2016\n  QUALIFY ROW_NUMBER() OVER (ORDER BY is_combined_total DESC) = 1\n),\nreplaced AS (\n  SELECT s.player_id, s.pts_per_game\n  FROM cmpe138_project.player_season_stats AS s\n  JOIN cmpe138_project.team_season_map AS tsm\n    ON tsm.abbreviation = s.team AND tsm.season = s.season\n  JOIN incoming AS i ON i.pos = s.pos\n  WHERE tsm.team_id = 1610612744 AND s.season = 2016\n  QUALIFY ROW_NUMBER() OVER (ORDER BY s.mp_per_game * s.g DESC) = 1\n)\nSELECT 1610612744, 2015, i.player_id, r.player_id, ROUND(tp.ppg, 1),\n       ROUND(tp.ppg + i.pts_per_game - IFNULL(r.pts_per_game, 0), 1), CURRENT_TIMESTAMP()\nFROM team_pts AS tp\nCROSS JOIN incoming AS i\nLEFT JOIN replaced AS r ON TRUE",
+  "max_bytes_billed": 1000000000,
+  "estimate_bytes": 1801022,
+  "runs": [
+   {
+    "job_id": "b0a74548-58b3-4c07-8e67-2fd580c37e69",
+    "bytes_processed": 1801022,
+    "bytes_billed": 41943040,
+    "elapsed_ms": 1960,
+    "slot_ms": 2060,
+    "cache_hit": false,
+    "dml_rows": 1,
+    "statement_type": "INSERT"
+   },
+   {
+    "job_id": "92b65e7c-852b-4035-938b-cfcfcd1f92c1",
+    "bytes_processed": 1801022,
+    "bytes_billed": 41943040,
+    "elapsed_ms": 1126,
+    "slot_ms": 1811,
+    "cache_hit": false,
+    "dml_rows": 1,
+    "statement_type": "INSERT"
+   },
+   {
+    "job_id": "da2d4c78-3b8d-4247-8546-3aaeb4794229",
+    "bytes_processed": 1801022,
+    "bytes_billed": 41943040,
+    "elapsed_ms": 1431,
+    "slot_ms": 1835,
+    "cache_hit": false,
+    "dml_rows": 1,
+    "statement_type": "INSERT",
+    "plan": [
+     {
+      "name": "S00: Input",
+      "records_read": 32142,
+      "records_written": 1,
+      "shuffle_output_bytes": 9,
+      "parallel_inputs": 1,
+      "slot_ms": 29,
+      "wait_ms_avg": 2,
+      "compute_ms_avg": 14,
+      "read_ms_avg": 5,
+      "write_ms_avg": 3,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$42:pos, $43:is_combined_total, $40:season, $41:player_id",
+         "FROM cmpe138_project.player_season_stats",
+         "WHERE and(equal($41, 'jamesle01'), equal($40, 2016))"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$42, $43",
+         "TO __stage00_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S01: Input",
+      "records_read": 1427,
+      "records_written": 1,
+      "shuffle_output_bytes": 16,
+      "parallel_inputs": 1,
+      "slot_ms": 14,
+      "wait_ms_avg": 2,
+      "compute_ms_avg": 5,
+      "read_ms_avg": 2,
+      "write_ms_avg": 2,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$12:team_id_home, $13:pts_home, $15:pts_away, $10:season_year, $11:season_type, $14:team_id_away",
+         "FROM cmpe138_project.game_tuned",
+         "WHERE and(equal($10, 2015), equal($11, 'Regular Season'), in(1610612744, $12, $14))"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "$120 := SHARD_AVG($130)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$130 := if(equal($12, 1610612744), $13, $15)"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$120",
+         "TO __stage01_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S02: Input",
+      "records_read": 32142,
+      "records_written": 1,
+      "shuffle_output_bytes": 25,
+      "parallel_inputs": 1,
+      "slot_ms": 20,
+      "wait_ms_avg": 2,
+      "compute_ms_avg": 9,
+      "read_ms_avg": 4,
+      "write_ms_avg": 2,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$2:player_id, $3:pts_per_game, $4:is_combined_total, $1:season",
+         "FROM cmpe138_project.player_season_stats",
+         "WHERE and(equal($2, 'jamesle01'), equal($1, 2016))"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$2, $3, $4",
+         "TO __stage02_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S03: Aggregate",
+      "records_read": 1,
+      "records_written": 1,
+      "shuffle_output_bytes": 9,
+      "parallel_inputs": 1,
+      "slot_ms": 19,
+      "wait_ms_avg": 3,
+      "compute_ms_avg": 10,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$120",
+         "FROM __stage01_output"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "$100 := ROOT_AVG($120)"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$100",
+         "TO __stage03_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S04: Aggregate+",
+      "records_read": 1,
+      "records_written": 1,
+      "shuffle_output_bytes": 37,
+      "parallel_inputs": 1,
+      "slot_ms": 10,
+      "wait_ms_avg": 1,
+      "compute_ms_avg": 4,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$42, $43",
+         "FROM __stage00_output"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "$236 := shard_sink_stats($235)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$235 := STRUCT<...>"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$236",
+         "TO __stage04_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S05: Aggregate",
+      "records_read": 1,
+      "records_written": 1,
+      "shuffle_output_bytes": 27,
+      "parallel_inputs": 1,
+      "slot_ms": 6,
+      "wait_ms_avg": 1,
+      "compute_ms_avg": 3,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$236",
+         "FROM __stage04_output"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "$237 := root_sink_stats($236)"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$237",
+         "TO __stage05_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S06: Aggregate+",
+      "records_read": 1,
+      "records_written": 1,
+      "shuffle_output_bytes": 37,
+      "parallel_inputs": 1,
+      "slot_ms": 18,
+      "wait_ms_avg": 1,
+      "compute_ms_avg": 9,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$2, $3, $4",
+         "FROM __stage02_output"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "$152 := shard_sink_stats($151)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$151 := STRUCT<...>"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$152",
+         "TO __stage06_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S07: Aggregate",
+      "records_read": 1,
+      "records_written": 1,
+      "shuffle_output_bytes": 27,
+      "parallel_inputs": 1,
+      "slot_ms": 20,
+      "wait_ms_avg": 1,
+      "compute_ms_avg": 8,
+      "read_ms_avg": 0,
+      "write_ms_avg": 2,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$152",
+         "FROM __stage06_output"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "$153 := root_sink_stats($152)"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$153",
+         "TO __stage07_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S08: Sort+",
+      "records_read": 2,
+      "records_written": 1,
+      "shuffle_output_bytes": 7,
+      "parallel_inputs": 1,
+      "slot_ms": 20,
+      "wait_ms_avg": 4,
+      "compute_ms_avg": 12,
+      "read_ms_avg": 0,
+      "write_ms_avg": 5,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$237",
+         "FROM __stage05_output"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$42, $43",
+         "FROM __stage00_output"
+        ]
+       },
+       {
+        "kind": "FILTER",
+        "substeps": [
+         "equal($140, 1)"
+        ]
+       },
+       {
+        "kind": "ANALYTIC_FUNCTION",
+        "substeps": [
+         "$140 := ROW_NUMBER($237) OVER (ORDER BY $241 DESC)"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$43 DESC"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$250",
+         "TO __stage08_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S09: Input",
+      "records_read": 1754,
+      "records_written": 1,
+      "shuffle_output_bytes": 17,
+      "parallel_inputs": 1,
+      "slot_ms": 24,
+      "wait_ms_avg": 10,
+      "compute_ms_avg": 7,
+      "read_ms_avg": 3,
+      "write_ms_avg": 3,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$30:season, $31:abbreviation, $32:team_id",
+         "FROM cmpe138_project.team_season_map",
+         "WHERE and(equal($32, 1610612744), equal($30, 2016))"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$30, $31",
+         "TO __stage09_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S0B: Build",
+      "records_read": 1,
+      "records_written": 8,
+      "shuffle_output_bytes": 1401,
+      "parallel_inputs": 8,
+      "slot_ms": 185,
+      "wait_ms_avg": 52,
+      "compute_ms_avg": 12,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$30, $31",
+         "FROM __stage09_output"
+        ]
+       },
+       {
+        "kind": "BUILD_JOIN_TABLE",
+        "substeps": [
+         "$313 := { { $31, $30 } }"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$313",
+         "TO __stage0B_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S0C: Build",
+      "records_read": 1,
+      "records_written": 8,
+      "shuffle_output_bytes": 16746,
+      "parallel_inputs": 8,
+      "slot_ms": 215,
+      "wait_ms_avg": 46,
+      "compute_ms_avg": 13,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$250",
+         "FROM __stage08_output"
+        ]
+       },
+       {
+        "kind": "BUILD_JOIN_TABLE",
+        "substeps": [
+         "$314 := { { $250 } }"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$314",
+         "TO __stage0C_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S0D: Join+",
+      "records_read": 32158,
+      "records_written": 2,
+      "shuffle_output_bytes": 64,
+      "parallel_inputs": 1,
+      "slot_ms": 39,
+      "wait_ms_avg": 7,
+      "compute_ms_avg": 18,
+      "read_ms_avg": 4,
+      "write_ms_avg": 2,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$20:season, $21:player_id, $22:team, $23:pos, $24:g, $25:mp_per_game, $26:pts_per_game",
+         "FROM cmpe138_project.player_season_stats",
+         "WHERE equal($20, 2016)"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$313",
+         "FROM __stage0B_output"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$314",
+         "FROM __stage0C_output"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$110 := multiply($262, CAST($261 AS DOUBLE))"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$260 := $220, $261 := $222, $262 := $223, $263 := $224, {$317} := $314",
+         "INNER HASH JOIN EACH  WITH ALL  ON $221 = $317"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$220 := $21, $221 := $23, $222 := $24, $223 := $25, $224 := $26, {$315, $316} := $313",
+         "INNER HASH JOIN EACH  WITH ALL  ON $22 = $315, $20 = $316"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$260, $263, $110",
+         "TO __stage0D_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S0E: Aggregate+",
+      "records_read": 2,
+      "records_written": 1,
+      "shuffle_output_bytes": 37,
+      "parallel_inputs": 1,
+      "slot_ms": 13,
+      "wait_ms_avg": 5,
+      "compute_ms_avg": 8,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$260, $263, $110",
+         "FROM __stage0D_output"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "$265 := shard_sink_stats($264)"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$264 := STRUCT<...>"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$265",
+         "TO __stage0E_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S0F: Aggregate",
+      "records_read": 1,
+      "records_written": 1,
+      "shuffle_output_bytes": 27,
+      "parallel_inputs": 1,
+      "slot_ms": 9,
+      "wait_ms_avg": 7,
+      "compute_ms_avg": 6,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$265",
+         "FROM __stage0E_output"
+        ]
+       },
+       {
+        "kind": "AGGREGATE",
+        "substeps": [
+         "$266 := root_sink_stats($265)"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$266",
+         "TO __stage0F_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S10: Sort+",
+      "records_read": 3,
+      "records_written": 1,
+      "shuffle_output_bytes": 25,
+      "parallel_inputs": 1,
+      "slot_ms": 33,
+      "wait_ms_avg": 3,
+      "compute_ms_avg": 10,
+      "read_ms_avg": 0,
+      "write_ms_avg": 5,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$266",
+         "FROM __stage0F_output"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$260, $263, $110",
+         "FROM __stage0D_output"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$70 := 1"
+        ]
+       },
+       {
+        "kind": "FILTER",
+        "substeps": [
+         "equal($80, 1)"
+        ]
+       },
+       {
+        "kind": "ANALYTIC_FUNCTION",
+        "substeps": [
+         "$80 := ROW_NUMBER($266) OVER (ORDER BY $272 DESC)"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$110 DESC"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$70, $280, $281",
+         "TO __stage10_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S11: Build",
+      "records_read": 1,
+      "records_written": 8,
+      "shuffle_output_bytes": 1408,
+      "parallel_inputs": 8,
+      "slot_ms": 199,
+      "wait_ms_avg": 32,
+      "compute_ms_avg": 15,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$70, $280, $281",
+         "FROM __stage10_output"
+        ]
+       },
+       {
+        "kind": "BUILD_JOIN_TABLE",
+        "substeps": [
+         "$318 := { { $70 }, { $280, $281 } }"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$318",
+         "TO __stage11_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S12: Join+",
+      "records_read": 11,
+      "records_written": 1,
+      "shuffle_output_bytes": 67,
+      "parallel_inputs": 1,
+      "slot_ms": 25,
+      "wait_ms_avg": 10,
+      "compute_ms_avg": 10,
+      "read_ms_avg": 0,
+      "write_ms_avg": 3,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$153",
+         "FROM __stage07_output"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$2, $3, $4",
+         "FROM __stage02_output"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$100",
+         "FROM __stage03_output"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$318",
+         "FROM __stage11_output"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$50 := 1610612744",
+         "$51 := 2015",
+         "$52 := round($292, 1)",
+         "$53 := round(subtract(add($292, $291), ifnull($294, 0)), 1)",
+         "$54 := 1794546004.426147000"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$290 := $200, $291 := $201, $292 := $202, {$319, $293, $294} := $318",
+         "LEFT OUTER HASH JOIN EACH  WITH ALL  ON $60 = $319"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$60 := 1"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$200 := $170, $201 := $171, $202 := $100",
+         "CROSS EACH  WITH ALL "
+        ]
+       },
+       {
+        "kind": "FILTER",
+        "substeps": [
+         "equal($90, 1)"
+        ]
+       },
+       {
+        "kind": "ANALYTIC_FUNCTION",
+        "substeps": [
+         "$90 := ROW_NUMBER($153) OVER (ORDER BY $162 DESC)"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$4 DESC"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$290, $293, $50, $51, $52, $53, $54",
+         "TO __stage12_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S13: Coalesce",
+      "records_read": 1,
+      "records_written": 1,
+      "shuffle_output_bytes": 67,
+      "parallel_inputs": 50,
+      "slot_ms": 616,
+      "wait_ms_avg": 29,
+      "compute_ms_avg": 6,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "FROM __stage12_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S14: Output",
+      "records_read": 1,
+      "records_written": 1,
+      "shuffle_output_bytes": 0,
+      "parallel_inputs": 1,
+      "slot_ms": 312,
+      "wait_ms_avg": 119,
+      "compute_ms_avg": 20,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$290, $293, $50, $51, $52, $53, $54",
+         "FROM __stage13_output"
+        ]
+       },
+       {
+        "kind": "EXPORT",
+        "substeps": [
+         "$50:team_id, $51:season_year, $290:added_player_id, $293:replaced_player_id, $52:current_pts, $53:projected_pts, $54:created_at",
+         "TO cmpe138_project.team_projection"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$290, $293, $50, $51, $52, $53, $54",
+         "TO __stage14_output"
+        ]
+       }
+      ]
+     }
+    ],
+    "rows": []
+   }
+  ],
+  "median_elapsed_ms": 1431,
+  "bytes_processed": 1801022,
+  "bytes_billed": 41943040,
+  "reset": {
+   "job_id": "35211cee-b68c-41df-9f9f-2f0ef6846769",
+   "bytes_processed": 62,
+   "bytes_billed": 10485760,
+   "elapsed_ms": 1472,
+   "slot_ms": 1286,
+   "cache_hit": false,
+   "dml_rows": 1,
+   "statement_type": "DELETE"
+  },
+  "measured_at": "2026-11-13T05:00:09.001495+00:00"
+ },
+ "Q11": {
+  "title": "Player efficiency (box-score EFF per game) leaderboard for a season:",
+  "sql": "-- (PTS + REB + AST + STL + BLK - missed FG - missed FT - TOV), players with 40+ games.\nSELECT\n  p.full_name, s.team, s.pos, s.g,\n  ROUND(s.pts_per_game + s.trb_per_game + s.ast_per_game + s.stl_per_game + s.blk_per_game\n        - (s.fga_per_game - s.fg_per_game) - (s.fta_per_game - s.ft_per_game) - s.tov_per_game, 1) AS eff\nFROM cmpe138_project.player_season_stats AS s\nJOIN cmpe138_project.player_map AS m ON m.stats_player_id = s.player_id\nJOIN cmpe138_project.player AS p ON p.id = m.nba_player_id\nWHERE s.season = 2016 AND s.g >= 40\nQUALIFY ROW_NUMBER() OVER (PARTITION BY s.player_id ORDER BY s.is_combined_total DESC) = 1\nORDER BY eff DESC\nLIMIT 25",
+  "max_bytes_billed": 1000000000,
+  "estimate_bytes": 3824258,
+  "runs": [
+   {
+    "job_id": "49b2d231-7af5-411d-afeb-53510a1004e5",
+    "bytes_processed": 3824258,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 587,
+    "slot_ms": 1987,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "5e600d17-cc1f-408a-b5cf-97cc7c743075",
+    "bytes_processed": 3824258,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 714,
+    "slot_ms": 2282,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT"
+   },
+   {
+    "job_id": "5ac93d91-e179-4de3-9136-346cef18d9a6",
+    "bytes_processed": 3824258,
+    "bytes_billed": 31457280,
+    "elapsed_ms": 1088,
+    "slot_ms": 2644,
+    "cache_hit": false,
+    "dml_rows": null,
+    "statement_type": "SELECT",
+    "plan": [
+     {
+      "name": "S00: Input",
+      "records_read": 4831,
+      "records_written": 4831,
+      "shuffle_output_bytes": 128185,
+      "parallel_inputs": 1,
+      "slot_ms": 23,
+      "wait_ms_avg": 9,
+      "compute_ms_avg": 17,
+      "read_ms_avg": 3,
+      "write_ms_avg": 3,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$1:id, $2:full_name",
+         "FROM cmpe138_project.player"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$1, $2",
+         "TO __stage00_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S01: Input",
+      "records_read": 4831,
+      "records_written": 4556,
+      "shuffle_output_bytes": 104269,
+      "parallel_inputs": 1,
+      "slot_ms": 28,
+      "wait_ms_avg": 5,
+      "compute_ms_avg": 12,
+      "read_ms_avg": 4,
+      "write_ms_avg": 3,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$10:nba_player_id, $11:stats_player_id",
+         "FROM cmpe138_project.player_map"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$10, $11",
+         "TO __stage01_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S03: Build",
+      "records_read": 4556,
+      "records_written": 8,
+      "shuffle_output_bytes": 134689,
+      "parallel_inputs": 8,
+      "slot_ms": 383,
+      "wait_ms_avg": 82,
+      "compute_ms_avg": 22,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$10, $11",
+         "FROM __stage01_output"
+        ]
+       },
+       {
+        "kind": "BUILD_JOIN_TABLE",
+        "substeps": [
+         "$224 := { { $11 }, { $10 } }"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$224",
+         "TO __stage03_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S04: Build",
+      "records_read": 4831,
+      "records_written": 8,
+      "shuffle_output_bytes": 159430,
+      "parallel_inputs": 8,
+      "slot_ms": 403,
+      "wait_ms_avg": 78,
+      "compute_ms_avg": 20,
+      "read_ms_avg": 0,
+      "write_ms_avg": 2,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$1, $2",
+         "FROM __stage00_output"
+        ]
+       },
+       {
+        "kind": "BUILD_JOIN_TABLE",
+        "substeps": [
+         "$225 := { { $1 }, { $2 } }"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$225",
+         "TO __stage04_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S05: Join+",
+      "records_read": 32158,
+      "records_written": 358,
+      "shuffle_output_bytes": 23841,
+      "parallel_inputs": 1,
+      "slot_ms": 31,
+      "wait_ms_avg": 194,
+      "compute_ms_avg": 21,
+      "read_ms_avg": 3,
+      "write_ms_avg": 3,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$21:player_id, $22:team, $23:pos, $24:g, $25:fg_per_game, $26:fga_per_game, $27:ft_per_game, $28:fta_per_game, $29:trb_per_game, $30:ast_per_game, $31:stl_per_game, $32:blk_per_game, $33:tov_per_game, $34:pts_per_game, $35:is_combined_total, $20:season",
+         "FROM cmpe138_project.player_season_stats",
+         "WHERE and(equal($20, 2016), greater_or_equal($24, 40))"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$224",
+         "FROM __stage03_output"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$225",
+         "FROM __stage04_output"
+        ]
+       },
+       {
+        "kind": "COMPUTE",
+        "substeps": [
+         "$80 := round(...)"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$140 := $120, $141 := $121, $142 := $122, $143 := $123, $144 := $124, $145 := $125, $146 := $126, $147 := $127, $148 := $128, $149 := $129, $150 := $130, $151 := $131, $152 := $132, $153 := $133, $154 := $134, {$227, $155} := $225",
+         "INNER HASH JOIN EACH  WITH ALL  ON $135 = $227"
+        ]
+       },
+       {
+        "kind": "JOIN",
+        "substeps": [
+         "$120 := $21, $121 := $22, $122 := $23, $123 := $24, $124 := $25, $125 := $26, $126 := $27, $127 := $28, $128 := $29, $129 := $30, $130 := $31, $131 := $32, $132 := $33, $133 := $34, $134 := $35, {$226, $135} := $224",
+         "INNER HASH JOIN EACH  WITH ALL  ON $21 = $226"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$155, $140, $141, $142, $143, $154, $80",
+         "TO __stage05_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S06: Sort+",
+      "records_read": 358,
+      "records_written": 342,
+      "shuffle_output_bytes": 17348,
+      "parallel_inputs": 101,
+      "slot_ms": 1754,
+      "wait_ms_avg": 16,
+      "compute_ms_avg": 7,
+      "read_ms_avg": 0,
+      "write_ms_avg": 1,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$155, $140, $141, $142, $143, $154, $80",
+         "FROM __stage05_output"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$177",
+         "FROM __BROADCAST0"
+        ]
+       },
+       {
+        "kind": "READ",
+        "substeps": [
+         "$90, $91, $92, $93, $94, $95, $96",
+         "FROM __SHUFFLE1"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$55 DESC",
+         "LIMIT 25"
+        ]
+       },
+       {
+        "kind": "FILTER",
+        "substeps": [
+         "equal($54, 1)"
+        ]
+       },
+       {
+        "kind": "ANALYTIC_FUNCTION",
+        "substeps": [
+         "$60 := ROW_NUMBER() OVER (PARTITION BY $161 ORDER BY $165 DESC)"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$101 ASC, $105 DESC"
+        ]
+       },
+       {
+        "kind": "ANALYTIC_FUNCTION",
+        "substeps": [
+         "$70 := ROW_NUMBER($177) OVER (PARTITION BY $181 ORDER BY $185 DESC)"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$91 ASC, $95 DESC"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$200, $201, $202, $203, $204",
+         "TO __stage06_output"
+        ]
+       }
+      ]
+     },
+     {
+      "name": "S07: Output",
+      "records_read": 342,
+      "records_written": 25,
+      "shuffle_output_bytes": 1273,
+      "parallel_inputs": 1,
+      "slot_ms": 19,
+      "wait_ms_avg": 21,
+      "compute_ms_avg": 9,
+      "read_ms_avg": 0,
+      "write_ms_avg": 3,
+      "steps": [
+       {
+        "kind": "READ",
+        "substeps": [
+         "$200, $201, $202, $203, $204",
+         "FROM __stage06_output"
+        ]
+       },
+       {
+        "kind": "SORT",
+        "substeps": [
+         "$204 DESC",
+         "LIMIT 25"
+        ]
+       },
+       {
+        "kind": "WRITE",
+        "substeps": [
+         "$210, $211, $212, $213, $214",
+         "TO __stage07_output"
+        ]
+       }
+      ]
+     }
+    ],
+    "rows": [
+     {
+      "full_name": "Stephen Curry",
+      "team": "GSW",
+      "pos": "PG",
+      "g": 79,
+      "eff": 30.7
+     },
+     {
+      "full_name": "Kevin Durant",
+      "team": "OKC",
+      "pos": "SF",
+      "g": 72,
+      "eff": 29.9
+     },
+     {
+      "full_name": "Russell Westbrook",
+      "team": "OKC",
+      "pos": "PG",
+      "g": 80,
+      "eff": 28.4
+     },
+     {
+      "full_name": "James Harden",
+      "team": "HOU",
+      "pos": "SG",
+      "g": 82,
+      "eff": 27.9
+     },
+     {
+      "full_name": "LeBron James",
+      "team": "CLE",
+      "pos": "SF",
+      "g": 76,
+      "eff": 27.5
+     },
+     {
+      "full_name": "Anthony Davis",
+      "team": "NOP",
+      "pos": "C",
+      "g": 61,
+      "eff": 26.7
+     },
+     {
+      "full_name": "DeMarcus Cousins",
+      "team": "SAC",
+      "pos": "C",
+      "g": 65,
+      "eff": 26.7
+     },
+     {
+      "full_name": "Chris Paul",
+      "team": "LAC",
+      "pos": "PG",
+      "g": 74,
+      "eff": 24.9
+     },
+     {
+      "full_name": "Draymond Green",
+      "team": "GSW",
+      "pos": "PF",
+      "g": 81,
+      "eff": 24.2
+     },
+     {
+      "full_name": "Kawhi Leonard",
+      "team": "SAS",
+      "pos": "SF",
+      "g": 72,
+      "eff": 24.0
+     },
+     {
+      "full_name": "Pau Gasol",
+      "team": "CHI",
+      "pos": "C",
+      "g": 72,
+      "eff": 23.8
+     },
+     {
+      "full_name": "Karl-Anthony Towns",
+      "team": "MIN",
+      "pos": "C",
+      "g": 82,
+      "eff": 23.8
+     },
+     {
+      "full_name": "Hassan Whiteside",
+      "team": "MIA",
+      "pos": "C",
+      "g": 73,
+      "eff": 23.6
+     },
+     {
+      "full_name": "DeAndre Jordan",
+      "team": "LAC",
+      "pos": "C",
+      "g": 77,
+      "eff": 22.8
+     },
+     {
+      "full_name": "John Wall",
+      "team": "WAS",
+      "pos": "PG",
+      "g": 77,
+      "eff": 22.5
+     },
+     {
+      "full_name": "Paul Millsap",
+      "team": "ATL",
+      "pos": "PF",
+      "g": 81,
+      "eff": 22.3
+     },
+     {
+      "full_name": "Paul George",
+      "team": "IND",
+      "pos": "SF",
+      "g": 81,
+      "eff": 21.9
+     },
+     {
+      "full_name": "Andre Drummond",
+      "team": "DET",
+      "pos": "C",
+      "g": 81,
+      "eff": 21.9
+     },
+     {
+      "full_name": "Damian Lillard",
+      "team": "POR",
+      "pos": "PG",
+      "g": 75,
+      "eff": 21.8
+     },
+     {
+      "full_name": "Kyle Lowry",
+      "team": "TOR",
+      "pos": "PG",
+      "g": 77,
+      "eff": 21.7
+     },
+     {
+      "full_name": "Brook Lopez",
+      "team": "BRK",
+      "pos": "C",
+      "g": 73,
+      "eff": 21.6
+     },
+     {
+      "full_name": "Jimmy Butler",
+      "team": "CHI",
+      "pos": "SG",
+      "g": 67,
+      "eff": 21.6
+     },
+     {
+      "full_name": "Nikola Vucevic",
+      "team": "ORL",
+      "pos": "C",
+      "g": 65,
+      "eff": 21.4
+     },
+     {
+      "full_name": "Carmelo Anthony",
+      "team": "NYK",
+      "pos": "SF",
+      "g": 72,
+      "eff": 21.4
+     },
+     {
+      "full_name": "Giannis Antetokounmpo",
+      "team": "MIL",
+      "pos": "PG",
+      "g": 80,
+      "eff": 21.2
+     }
+    ]
+   }
+  ],
+  "median_elapsed_ms": 714,
+  "bytes_processed": 3824258,
+  "bytes_billed": 31457280,
+  "reset": null,
+  "measured_at": "2026-11-13T05:00:15.480157+00:00"
+ }
+}

@@ -1,0 +1,9 @@
+Created [https://cloudbuild.googleapis.com/v1/projects/cmpe138-project-1/locations/global/builds/15f586ef-759c-4467-acbf-21b323ad69ee].
+Logs are available at [ https://console.cloud.google.com/cloud-build/builds/15f586ef-759c-4467-acbf-21b323ad69ee?project=218257137933 ].
+
+gcloud builds submit only displays logs from Cloud Storage. To view logs from Cloud Logging, run:
+gcloud beta builds submit
+
+Waiting for build to complete. Polling interval: 1 second(s).
+ID                                    CREATE_TIME                DURATION  SOURCE  IMAGES  STATUS
+15f586ef-759c-4467-acbf-21b323ad69ee  2026-11-13T04:53:56+00:00  7M23S     -       -       SUCCESS

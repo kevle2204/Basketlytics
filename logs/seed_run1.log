@@ -1,0 +1,14 @@
+Keys declared from sql/keys.sql (PRIMARY KEY / FOREIGN KEY ... NOT ENFORCED)
+BigQuery row counts (table metadata, no query bytes):
+  cmpe138-project-1.cmpe138_project.draft_combine_stats: 1,202 rows  OK
+  cmpe138-project-1.cmpe138_project.game: 65,698 rows  OK
+  cmpe138-project-1.cmpe138_project.play_by_play: 13,592,899 rows  OK
+  cmpe138-project-1.cmpe138_project.player: 4,831 rows  OK
+  cmpe138-project-1.cmpe138_project.player_map: 4,831 rows  OK
+  cmpe138-project-1.cmpe138_project.player_projection: 0 rows  OK
+  cmpe138-project-1.cmpe138_project.player_season_stats: 32,142 rows  OK
+  cmpe138-project-1.cmpe138_project.team: 30 rows  OK
+  cmpe138-project-1.cmpe138_project.team_projection: 0 rows  OK
+  cmpe138-project-1.cmpe138_project.team_season_map: 1,754 rows  OK
+PUSH
+DONE
