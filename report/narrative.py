@@ -3,8 +3,9 @@
 MEMBERS = ['William Vu', 'Khanh Ngo', 'Ron Serrano', 'Kevin Le']
 REPO_URL = 'https://github.com/kevle2204/Basketlytics'
 TAG = 'phase-2'
-SPEND_LINE = ('TODO (read from Billing &rarr; Reports for cmpe138-project-1): '
-              '"Total cost so far: $__.__, read on November 12, 2026."')
+SPEND_LINE = ('Total cost so far: <b>$0.00</b> (October 20 &ndash; November 12, 2026, Billing Account for '
+              'Education), read on the Billing Reports page of cmpe138-project-1 on November 12, 2026. For scale: '
+              'INFORMATION_SCHEMA.JOBS shows 229 queries billed 0.0275 TiB this month, inside the free 1 TiB.')
 OWNERSHIP = [
     ('William Vu', 'Database management: the seed (src/seed.py, sql/keys.sql), loading into BigQuery, key checks. TODO: confirm'),
     ('Khanh Ngo', 'Programmer: Kaggle download code, environment / README setup, workload SQL. TODO: confirm'),
