@@ -14,4 +14,3 @@ gcloud config set project "$GOOGLE_CLOUD_PROJECT"
 gcloud auth application-default set-quota-project "$GOOGLE_CLOUD_PROJECT"
 gcloud services enable bigquery.googleapis.com --project="$GOOGLE_CLOUD_PROJECT"
 
-python src/seed.py
