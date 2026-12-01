@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Reset · Basketlytics{% endblock %}
+{% block body %}
+<h1><span class="qid reset">Reset</span> Back to the seeded state</h1>
+<p class="lead">The application writes to exactly two tables: <code>player_projection</code> (Q8) and
+<code>team_projection</code> (Q10). Reset deletes every row from both; then every table is checked
+against the row count the seed produces. Same as <code>python src/reset.py</code>.</p>
+
+<form method="post"><button type="submit" class="go change">Reset (DELETE app-written rows)</button></form>
+
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+{% if deleted %}
+<h2>Deleted</h2>
+<ul>{% for d in deleted %}<li><code>{{ d.table }}</code>: {{ d.deleted }} row{{ '' if d.deleted == 1 else 's' }} deleted</li>{% endfor %}</ul>
+{% endif %}
+
+<h2>Row-count check <span class="{{ 'ok' if all_ok else 'bad' }}">{{ 'all OK' if all_ok else 'NOT seeded state' }}</span></h2>
+<table class="counts">
+  <thead><tr><th>Table</th><th>Rows (table metadata)</th><th>Seeded</th><th></th></tr></thead>
+  <tbody>
+  {% for c in counts %}
+    <tr class="{{ 'tuned' if c.tuned }}">
+      <td><code>{{ c.table }}</code>{% if c.tuned %} <small>(tuning.sql)</small>{% endif %}</td>
+      <td class="num">{{ 'missing' if c.rows is none else '{:,}'.format(c.rows) }}</td>
+      <td class="num">{{ '{:,}'.format(c.expected) }}</td>
+      <td class="{{ 'ok' if c.ok else 'bad' }}">{{ 'OK' if c.ok else 'MISMATCH' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

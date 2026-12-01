@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import table, cost with context %}
+{% block title %}{{ q.id }} · {{ q.title }} · Basketlytics{% endblock %}
+{% block body %}
+<h1><span class="qid {{ q.kind }}">{{ q.id }}</span> {{ q.title }}</h1>
+<p class="proposal">Proposal, Part C: “{{ q.proposal }}”</p>
+
+<form method="{{ 'post' if q.kind == 'change' else 'get' }}" class="pickers">
+  {% if 'team' in q.params %}
+  <label>Team
+    <select name="team">
+      {% for t in teams %}<option value="{{ t.id }}" {{ 'selected' if t.id == vals.team }}>{{ t.full_name }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  {% if 'season' in q.params %}
+  <label>Season
+    <select name="season">
+      {% for y in q.seasons|reverse %}<option value="{{ y }}" {{ 'selected' if y == vals.season }}>{{ season_label(y) }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  {% if 'player' in q.params %}
+  <label>Player
+    <input name="player" list="players" value="{{ player_label(vals.player) }}" size="34" autocomplete="off">
+  </label>
+  {% endif %}
+  {% if 'incoming' in q.params %}
+  <label>Incoming player (their stats that season)
+    <input name="incoming" list="players" value="{{ player_label(vals.incoming) }}" size="34" autocomplete="off">
+  </label>
+  {% endif %}
+  {% if 'player' in q.params or 'incoming' in q.params %}
+  <datalist id="players">{% for p in players %}<option value="{{ p.full_name }} ({{ p.id }})">{% endfor %}</datalist>
+  {% endif %}
+
+  {% if q.kind == 'change' %}
+    <button type="submit" class="go change">{{ 'Store projection' if q.id == 'Q8' else 'Store trade scenario' }} (INSERT)</button>
+  {% else %}
+    {% if q.params %}<button type="submit" class="secondary">Estimate</button>{% endif %}
+    <button type="submit" name="run" value="1" class="go">Run</button>
+  {% endif %}
+</form>
+
+<div class="estimate {{ 'err' if est_error }}">
+  {% if est_error %}
+    Dry run failed: {{ est_error }}
+  {% else %}
+    Estimate before running (dry run): <b>{{ mb(est) }}</b>
+    <span class="exact">({{ '{:,}'.format(est) }} bytes)</span> · cache off · maximum bytes billed {{ mb(1000000000) }}
+  {% endif %}
+</div>
+
+<p class="note">{{ q.note }}</p>
+
+{% if error and not est_error %}<div class="error">{{ error }}</div>{% endif %}
+
+{% if q.kind == 'change' %}
+  {% if changed and result %}
+    <h2>The change</h2>
+    {{ cost(result) }}
+    {% if result.dml_rows == 0 %}<p class="warn">Nothing was inserted: the chosen player has no stats for that season.</p>{% endif %}
+  {% endif %}
+
+  <div class="{{ 'beforeafter' if changed }}">
+    {% if changed and before %}
+    <section>
+      <h2>Before: {{ q.view_title }}</h2>
+      {% if before.rows %}<p class="count">{{ before.rows|length }} row{{ '' if before.rows|length == 1 else 's' }}</p>{% endif %}
+      {{ table(before) }}
+    </section>
+    {% endif %}
+    {% if view %}
+    <section>
+      <h2>{{ 'After: ' if changed else 'Now: ' }}{{ q.view_title }}</h2>
+      {% if view.rows %}<p class="count">{{ view.rows|length }} row{{ '' if view.rows|length == 1 else 's' }}</p>{% endif %}
+      {{ table(view, highlight_first=(result.dml_rows or 0) if changed and result else 0) }}
+    </section>
+    {% endif %}
+  </div>
+  {% if view_error %}<div class="error">{{ view_error }}</div>{% endif %}
+  <details><summary>The query that shows the change</summary><pre>{{ q.view }}</pre></details>
+{% elif result %}
+  <h2>Result</h2>
+  {{ cost(result) }}
+  {{ table(result) }}
+{% endif %}
+
+<details {{ 'open' if not result }}><summary>SQL ({{ 'INSERT' if q.kind == 'change' else 'SELECT' }})</summary>
+<pre>{{ q.sql }}</pre>
+{% if params %}<p class="params">{% for k, v in params.items() %}<code>@{{ k }} = {{ v }}</code> {% endfor %}</p>{% endif %}
+</details>
+{% endblock %}

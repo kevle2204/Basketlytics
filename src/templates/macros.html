@@ -1,0 +1,27 @@
+{% macro table(res, highlight_first=0) %}
+  {% if res.rows %}
+  <div class="scroll"><table>
+    <thead><tr>{% for c in res.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for r in res.rows %}
+      <tr class="{{ 'new' if loop.index <= highlight_first }}">{% for v in r %}<td>{{ v }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="empty">0 rows</p>
+  {% endif %}
+{% endmacro %}
+
+{% macro cost(res) %}
+  <p class="cost">
+    {{ res.statement_type }}
+    {% if res.dml_rows is not none %}· <b>{{ res.dml_rows }} row{{ '' if res.dml_rows == 1 else 's' }} affected</b>{% endif %}
+    · processed <b>{{ mb(res.bytes_processed) }}</b>
+    · billed <b>{{ mb(res.bytes_billed) }}</b>
+    · {{ '{:,}'.format(res.elapsed_ms) }} ms
+    · cache {{ 'HIT' if res.cache_hit else 'off' }}
+    · cap {{ mb(res.cap) }}
+    · <span class="job">job {{ res.job_id }}</span>
+  </p>
+{% endmacro %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block body %}
+<h1>Basketlytics</h1>
+<p class="lead">An NBA dashboard over two Kaggle sources loaded into BigQuery: the NBA Database
+(games, 13.6 million play-by-play events, players, teams, combine measurements) and NBA Stats
+(per-season player stats). Pick a question; every page shows the BigQuery estimate before it runs.</p>
+
+{% for name, ids in groups %}
+<h2>{{ name }}</h2>
+<ul class="cards">
+  {% for qid in ids %}{% set qn = questions[qid] %}
+  <li>
+    <a href="{{ url_for('question', qid=qid) }}">
+      <span class="qid {{ qn.kind }}">{{ qid }}</span>
+      <b>{{ qn.title }}</b>
+      {% if qn.kind == 'change' %}<span class="tag">changes data</span>{% endif %}
+      <small>{{ qn.proposal }}</small>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endfor %}
+
+<h2>Data</h2>
+<ul class="cards">
+  <li><a href="{{ url_for('reset') }}"><span class="qid reset">Reset</span><b>Row counts and reset</b>
+    <small>Check every table against the seeded row counts; empty the two tables the changes write.</small></a></li>
+</ul>
+{% endblock %}

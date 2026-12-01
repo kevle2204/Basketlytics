@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}Basketlytics{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <a class="brand" href="{{ url_for('home') }}">Basketlytics</a>
+  <nav>
+    {% for name, ids in groups %}
+      <span class="group">{{ name }}</span>
+      {% for qid in ids %}
+        <a href="{{ url_for('question', qid=qid) }}" class="{{ 'change' if questions[qid].kind == 'change' }}{{ ' active' if q is defined and q.id == qid }}"
+           title="{{ questions[qid].title }}">{{ qid }}</a>
+      {% endfor %}
+    {% endfor %}
+    <a href="{{ url_for('reset') }}" class="reset{{ ' active' if request.endpoint == 'reset' }}">Reset</a>
+  </nav>
+  <span class="project">{{ project }}.{{ dataset }}</span>
+</header>
+<main>
+{% block body %}{% endblock %}
+</main>
+</body>
+</html>
